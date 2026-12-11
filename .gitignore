@@ -48,3 +48,14 @@ Thumbs.db
 *.mov
 *.wmv
 
+
+# --- POC Selenium Java ---
+# Backup left by versions-maven-plugin if an update is interrupted
+pom.xml.versionsBackup
+
+# IDE
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
