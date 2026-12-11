@@ -26,6 +26,8 @@ Ce qu'il n'est **pas** nécessaire d'installer :
 
 ## Lancer une run
 
+> Procédure pas à pas pour Mac, avec les vérifications du rapport : [docs/LANCEMENT-MAC.md](docs/LANCEMENT-MAC.md).
+
 Windows :
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run.ps1
@@ -46,7 +48,11 @@ Codes de sortie :
 - `1` : sanity check en échec ;
 - `2` : au moins un test en échec.
 
-Pour voir le navigateur pendant la run, ajouter `-Dbrowser.headless=false`, ou mettre `browser.headless=false` dans la configuration.
+Les arguments passés au script sont transmis à Maven. Pour voir le navigateur pendant la run :
+- Windows : `scripts\run.ps1 '-Dbrowser.headless=false'`
+- Mac / Linux : `sh scripts/run.sh -Dbrowser.headless=false`
+
+On peut aussi mettre `browser.headless=false` dans la configuration.
 
 ## Mettre à jour les dépendances
 

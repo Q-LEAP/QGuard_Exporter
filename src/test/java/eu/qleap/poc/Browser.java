@@ -29,6 +29,9 @@ public final class Browser {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(Long.parseLong(PocConfig.getOrDefault("wait.timeout.seconds", "20")));
     private static final Duration POLLING = Duration.ofMillis(200);
+    /** "Select all" is Cmd+A on macOS and Ctrl+A elsewhere (the browser runs on this machine). */
+    private static final Keys SELECT_ALL_MODIFIER =
+            System.getProperty("os.name", "").toLowerCase().contains("mac") ? Keys.COMMAND : Keys.CONTROL;
 
     private final WebDriver driver;
     private final Wait<WebDriver> wait;
@@ -101,7 +104,7 @@ public final class Browser {
             if (!e.isDisplayed() || !e.isEnabled()) {
                 return false;
             }
-            e.sendKeys(Keys.chord(Keys.CONTROL, "a"), Keys.DELETE);
+            e.sendKeys(Keys.chord(SELECT_ALL_MODIFIER, "a"), Keys.DELETE);
             e.sendKeys(value);
             return Objects.equals(value, e.getDomProperty("value"));
         });
