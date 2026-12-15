@@ -30,13 +30,16 @@ jobs:
           (inputs.systems == 'windows' && '["windows-latest"]') ||
           '["macos-15","macos-15-intel","ubuntu-latest","windows-latest"]') }}
     timeout-minutes: 20
+    # The Apple Silicon pool is often saturated (job dropped after 15 min without a runner):
+    # it must not turn the whole run red. Its own job still shows its real status.
+    continue-on-error: ${{ matrix.os == 'macos-15' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Only prerequisite of the POC: a JDK 17+. Chrome is preinstalled on GitHub runners;
       # Maven (wrapper) and chromedriver (Selenium Manager) are downloaded by the run itself.
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
@@ -52,7 +55,7 @@ jobs:
 
       - name: Upload reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: reports-${{ matrix.os }}
           path: |
