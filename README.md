@@ -82,7 +82,7 @@ Fichier : `config/poc.properties`.
 | Clé | Rôle |
 |---|---|
 | `bank.url` | URL de l'application testée |
-| `bank.password` | mot de passe donné à l'utilisateur créé par la run |
+| `bank.password` | mot de passe de l'utilisateur créé par la run. **Absent du fichier** : il est généré aléatoirement à chaque run s'il n'est pas fourni, et n'est jamais affiché |
 | `browser.headless` | `true` (défaut) ou `false` pour voir le navigateur |
 | `wait.timeout.seconds` | attente maximale d'un élément (défaut : 20) |
 
@@ -93,7 +93,7 @@ Pour chaque clé, la première valeur trouvée l'emporte, dans cet ordre :
 
 On peut pointer vers un autre fichier avec `-Dpoc.config=<chemin>`.
 
-> ⚠️ `config/poc.properties` est versionné. Il ne doit contenir que des valeurs de test. Les vrais secrets passent par variable d'environnement ou par le trousseau Jenkins.
+> ⚠️ **Aucun secret dans le dépôt.** Le dépôt peut devenir public, et `config/poc.properties` est versionné : il ne doit contenir aucun identifiant, mot de passe ou URL interne non publique. Les secrets passent par une variable d'environnement, par le trousseau Jenkins ou par les secrets GitHub, ou par un fichier hors du dépôt indiqué avec `-Dpoc.config`.
 
 ## Synchronisation : règles appliquées
 
@@ -121,5 +121,6 @@ src/test/java/eu/qleap/poc/
   Browser                   création du driver et actions synchronisées
   SanityTest                garde-fou de l'environnement
   bank/BankAccountCreationE2ETest   test de validation du POC
-exports-pending/            export Q-Guard QG-7986, mis de côté (problèmes de synchro à traiter), non compilé
+.github/workflows/poc.yml   run GitHub Actions sur macOS, Linux et Windows
+docs/LANCEMENT-MAC.md       procédure de lancement et de vérification sur Mac
 ```

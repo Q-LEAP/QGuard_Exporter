@@ -51,9 +51,16 @@ public final class PocConfig {
         return get("bank.url");
     }
 
+    /**
+     * Password of the user created by the run. Not stored in the repository: if no value is
+     * configured (system property, BANK_PASSWORD, or config file), a random one is generated
+     * once per run. It is never printed.
+     */
     public static String bankPassword() {
-        return get("bank.password");
+        return getOrDefault("bank.password", GENERATED_PASSWORD);
     }
+
+    private static final String GENERATED_PASSWORD = "Poc!" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 16);
 
     private static Path source() {
         return Paths.get(System.getProperty(CONFIG_PROPERTY, DEFAULT_FILE)).toAbsolutePath();
