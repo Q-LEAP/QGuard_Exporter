@@ -8,7 +8,7 @@ Dépôt : **https://bitbucket.org/q-guard/qguard-poc-selenium-java**
 |---|---|---|
 | JDK 17 ou plus | `java -version` affiche 17 ou plus | `brew install --cask temurin`, ou le .pkg de https://adoptium.net |
 | Git | `git --version` | macOS propose d'installer les Command Line Tools au premier appel |
-| Accès à l'application | `curl -sI https://bank-demo.test.internal.q-leap.eu:8007/ \| head -1` affiche `HTTP/... 200` | Activer le VPN de l'entreprise |
+| Accès à l'application | `curl -sI https://bank-demo.test.internal.q-leap.eu:8007/ \| head -1` affiche `HTTP/... 200` | L'application est publique (pas de VPN) : vérifier la connexion internet, ou un proxy / pare-feu local |
 
 Ce qu'il n'est **pas** nécessaire d'installer :
 - **Maven** : téléchargé par `mvnw` au premier lancement.
@@ -96,7 +96,7 @@ Le script affiche l'un de ces résultats :
 |---|---|---|
 | `JAVA_HOME not found` ou `java: command not found` | pas de JDK | installer Temurin (étape 1) |
 | `Unsupported class file major version` ou `release version 17 not supported` | JDK trop ancien | installer un JDK 17 ou plus |
-| Le sanity échoue sur `ERR_NAME_NOT_RESOLVED` ou un timeout de connexion | application non joignable | activer le VPN, puis refaire le test `curl` de l'étape 1 |
+| Le sanity échoue sur `ERR_NAME_NOT_RESOLVED` ou un timeout de connexion | application non joignable (connexion, proxy, ou application arrêtée) | refaire le test `curl` de l'étape 1 ; s'il échoue aussi, vérifier que la Bank demo est démarrée |
 | Le sanity échoue sur `ERR_CERT_…` | certificat non reconnu (le serveur bank-demo n'envoie pas le certificat intermédiaire) | mettre Chrome à jour. Si le problème persiste, le signaler à l'équipe infra |
 | `SessionNotCreatedException` ou versions Chrome / driver différentes | cache de Selenium Manager corrompu | supprimer `~/.cache/selenium`, puis relancer |
 | macOS bloque `chromedriver` (« développeur non identifié ») | quarantaine Gatekeeper | `xattr -dr com.apple.quarantine ~/.cache/selenium`, puis relancer |

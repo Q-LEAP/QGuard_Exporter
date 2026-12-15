@@ -1,0 +1,45 @@
+name: POC run (macOS / Linux / Windows)
+
+on:
+  workflow_dispatch:          # manual run from the Actions tab
+  push:
+    branches: [main]
+
+jobs:
+  run:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false        # one OS failing does not cancel the others
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Only prerequisite of the POC: a JDK 17+. Chrome is preinstalled on GitHub runners;
+      # Maven (wrapper) and chromedriver (Selenium Manager) are downloaded by the run itself.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run (macOS / Linux)
+        if: runner.os != 'Windows'
+        run: sh scripts/run.sh
+
+      - name: Run (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\scripts\run.ps1
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.os }}
+          path: |
+            target/reports/
+            target/surefire-reports/
+          if-no-files-found: warn
