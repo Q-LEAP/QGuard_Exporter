@@ -50,9 +50,12 @@ n'est pas effacée : elle est marquée « remplacée par » la nouvelle.
 
 - **Contexte** : pas de Linux à disposition, un Mac seulement ponctuellement. Bitbucket Pipelines
   n'offre que des runners Linux hébergés.
-- **Décision** : workflow GitHub Actions sur macOS (Apple Silicon et Intel), Linux et Windows,
-  dépôt **public** (minutes gratuites et illimitées). Le job Apple Silicon ne bloque pas la run :
-  ce groupe de runners est souvent saturé.
+- **Décision** : workflow GitHub Actions sur macOS Intel, Linux et Windows à chaque push, dépôt
+  **public** (minutes gratuites et illimitées). macOS Apple Silicon est lancé à la demande
+  seulement : le groupe de runners arm64 de GitHub ne nous a jamais attribué de machine, et un job
+  abandonné met toute la run en échec.
+- **À revoir** : remettre Apple Silicon par défaut avant le retrait des runners Intel par GitHub
+  (annoncé pour août 2027).
 - **Pourquoi** : 7 frameworks sur 3 systèmes épuiseraient vite le quota d'un dépôt privé
   (une minute macOS compte pour 10).
 

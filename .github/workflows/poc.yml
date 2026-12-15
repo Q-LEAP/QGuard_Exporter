@@ -1,10 +1,11 @@
 name: POC run (macOS / Linux / Windows)
 
 # Manual run: Actions > this workflow > Run workflow, then pick the systems.
-# Push on main: every system.
+# Push on main: macOS Intel, Linux and Windows.
 #
-# macOS runs on two runner pools (Apple Silicon and Intel): GitHub's arm64 macOS pool is often
-# saturated, so a job may wait or be dropped there while the Intel one runs.
+# macOS Apple Silicon (macos-15) is only run on demand (choice "macos-arm64"): GitHub's arm64
+# pool never gave us a runner (7 runs out of 7 dropped after 15 min), and a dropped job is
+# "cancelled", which turns the whole run red even with continue-on-error.
 on:
   workflow_dispatch:
     inputs:
@@ -12,7 +13,7 @@ on:
         description: Systems to run on
         type: choice
         default: all
-        options: [all, macos, linux, windows]
+        options: [all, macos, macos-arm64, linux, windows]
   push:
     branches: [main]
 
@@ -23,16 +24,14 @@ jobs:
     strategy:
       fail-fast: false        # one OS failing does not cancel the others
       matrix:
-        # On push, inputs.systems is empty: every system runs.
+        # On push, inputs.systems is empty: same systems as "all".
         os: ${{ fromJSON(
-          (inputs.systems == 'macos' && '["macos-15","macos-15-intel"]') ||
+          (inputs.systems == 'macos' && '["macos-15-intel"]') ||
+          (inputs.systems == 'macos-arm64' && '["macos-15"]') ||
           (inputs.systems == 'linux' && '["ubuntu-latest"]') ||
           (inputs.systems == 'windows' && '["windows-latest"]') ||
-          '["macos-15","macos-15-intel","ubuntu-latest","windows-latest"]') }}
+          '["macos-15-intel","ubuntu-latest","windows-latest"]') }}
     timeout-minutes: 20
-    # The Apple Silicon pool is often saturated (job dropped after 15 min without a runner):
-    # it must not turn the whole run red. Its own job still shows its real status.
-    continue-on-error: ${{ matrix.os == 'macos-15' }}
     env:
       # GitHub runners are far from the bank demo server: the first load of the app can take
       # close to 20 s (17 s seen on macOS, over 20 s once on Windows). Local default stays 20 s.

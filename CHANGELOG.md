@@ -19,11 +19,14 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
 - `docs/CI.md` : mise en place et utilisation de Jenkins et de GitHub Actions.
 
 ### Modifié
+- macOS Apple Silicon (`macos-15`) retiré des runs par défaut, lancé seulement à la demande
+  (choix `macos-arm64`). Corrige `86902fa` : `continue-on-error` ne suffisait pas, un job
+  abandonné faute de runner est « annulé » et met quand même la run en échec (runs n°3 à 7).
 - GitHub Actions : attente maximale portée à 30 s (`WAIT_TIMEOUT_SECONDS`), 20 s en local.
   Les runners GitHub sont loin du serveur de la Bank demo : sanity à 17 s sur macOS, plus de
   20 s une fois sur Windows (run n°4).
 - macOS : `macos-latest` remplacé par `macos-15` (Apple Silicon) et `macos-15-intel` (`93a13e8`).
-  Le job Apple Silicon ne bloque plus la run (`86902fa`).
+  Le job Apple Silicon ne bloque plus la run (`86902fa`) : insuffisant, voir plus haut.
 - Actions GitHub à jour : `checkout` v7, `setup-java` v6, `upload-artifact` v7 (`86902fa`).
 - Documentation Mac : la Bank demo est publique, pas de VPN (`666ff0d`).
 

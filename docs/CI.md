@@ -21,12 +21,18 @@ voir décision D6). Workflow : `.github/workflows/poc.yml`.
 
 ### Systèmes
 
-| Job | Système | Bloquant |
+| Job | Système | Quand |
 |---|---|---|
-| `macos-15-intel` | macOS 15, Intel | oui |
-| `macos-15` | macOS 15, Apple Silicon | **non** : ce groupe de runners GitHub est souvent saturé ; un job qui n'obtient pas de runner est abandonné au bout de 15 min |
-| `ubuntu-latest` | Linux | oui |
-| `windows-latest` | Windows | oui |
+| `macos-15-intel` | macOS 15, Intel | à chaque push et en manuel (`all`, `macos`) |
+| `ubuntu-latest` | Linux | à chaque push et en manuel (`all`, `linux`) |
+| `windows-latest` | Windows | à chaque push et en manuel (`all`, `windows`) |
+| `macos-15` | macOS 15, Apple Silicon | **en manuel seulement** (`macos-arm64`) |
+
+Pourquoi Apple Silicon est à part : le groupe de runners arm64 de GitHub ne nous a jamais
+attribué de machine (runs n°1 à 7). Un job sans runner est abandonné au bout de 15 min avec le
+statut « annulé », ce qui met **toute la run en échec**, même avec `continue-on-error` (qui ne
+couvre que les jobs en échec). À relancer à la main de temps en temps, et à remettre dans les
+runs par défaut avant le retrait des runners Intel par GitHub (annoncé pour août 2027).
 
 Chaque job installe un JDK 17. Chrome est préinstallé sur les runners ; Maven et le driver sont
 téléchargés par la run. L'attente maximale y est de 30 s (`WAIT_TIMEOUT_SECONDS`), contre 20 s en
@@ -35,7 +41,7 @@ local : les runners sont loin du serveur de la Bank demo et le premier chargemen
 ### Lancer une run
 - **Automatiquement** : à chaque push sur `main`, sur les 4 systèmes.
 - **À la main** : onglet **Actions** > **POC run (macOS / Linux / Windows)** > **Run workflow**,
-  puis choisir `all`, `macos`, `linux` ou `windows`.
+  puis choisir `all`, `macos` (Intel), `macos-arm64`, `linux` ou `windows`.
 
 ### Lire le résultat
 - Console en direct : cliquer sur le job dans la run.
@@ -51,8 +57,8 @@ gh run view <id> --log-failed -R MarcAntoineGuislain/QGuard_Exporter   # logs de
 gh run rerun <id> --failed -R MarcAntoineGuislain/QGuard_Exporter      # relancer les jobs en échec
 gh workflow run poc.yml -f systems=macos -R MarcAntoineGuislain/QGuard_Exporter   # run manuelle
 ```
-Les logs ne sont disponibles qu'une fois la run terminée (y compris le job Apple Silicon en
-attente). L'API publique sans connexion est limitée à 60 requêtes par heure ; connecté, 5 000.
+Les logs ne sont disponibles qu'une fois la run terminée, y compris les jobs encore en attente
+d'un runner. L'API publique sans connexion est limitée à 60 requêtes par heure ; connecté, 5 000.
 
 ---
 
@@ -113,3 +119,4 @@ Désinstallation : arrêter le processus, supprimer le dossier `jenkins-poc`.
 | 2026-12-15 | GitHub run n°3 | macOS Intel ✅, Linux ✅, Windows ✅ | premier passage sur Mac ; Apple Silicon toujours sans runner |
 | 2026-12-15 | GitHub run n°4 | macOS Intel ✅, Linux ✅, Windows ❌ puis ✅ | sanity Windows : page de connexion non affichée en 20 s, ponctuel (relance verte). Ajout de la capture en cas d'échec |
 | 2026-12-15 | GitHub run n°6 (`d02223f`) | macOS Intel ✅, Linux ✅, Windows ✅ | actions v7/v6/v7, capture en cas d'échec, attente 30 s : aucun avertissement GitHub. **POC validé sur les 3 systèmes** |
+| 2026-12-15 | GitHub runs n°1 à 7 | macOS Apple Silicon : 7 annulations | aucun runner arm64 attribué ; la run apparaît en échec malgré `continue-on-error`. Apple Silicon passe en lancement manuel |
