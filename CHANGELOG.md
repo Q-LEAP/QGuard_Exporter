@@ -1,0 +1,42 @@
+# Historique des changements
+
+Format : une entrée par évolution notable, la plus récente en haut. Les identifiants de commit
+renvoient à l'historique Git (`git show <id>`). Les décisions qui expliquent ces changements sont
+dans [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## 2026-12-15
+
+### Ajouté
+- **Capture en cas d'échec** (`BrowserRule`) : URL et titre de la page dans la console, capture
+  d'écran et HTML de la page dans `target/reports/failures/`, publiés avec les rapports (artefacts
+  GitHub, archive Jenkins). Motif : un échec du sanity check sur un runner Windows GitHub
+  n'était pas diagnosticable (run n°4).
+- **Jenkins** : `Jenkinsfile` déclaratif (`285e351`). Lance `run.ps1` ou `run.sh`, publie les
+  résultats JUnit et le rapport HTML. Code 1 (sanity) → FAILURE, code 2 (tests) → UNSTABLE.
+  `BANK_PASSWORD` optionnel depuis le trousseau (`bank-password`). Validé : build n°1 vert.
+- **GitHub Actions** : workflow `.github/workflows/poc.yml` sur macOS, Linux et Windows
+  (`666ff0d`). Choix du système au lancement manuel : `all`, `macos`, `linux`, `windows` (`93a13e8`).
+- `docs/CI.md` : mise en place et utilisation de Jenkins et de GitHub Actions.
+
+### Modifié
+- macOS : `macos-latest` remplacé par `macos-15` (Apple Silicon) et `macos-15-intel` (`93a13e8`).
+  Le job Apple Silicon ne bloque plus la run (`86902fa`).
+- Actions GitHub à jour : `checkout` v7, `setup-java` v6, `upload-artifact` v7 (`86902fa`).
+- Documentation Mac : la Bank demo est publique, pas de VPN (`666ff0d`).
+
+### Sécurité
+- **Aucun secret dans le dépôt** (`77a1dc5`) : `bank.password` retiré de `config/poc.properties`
+  (généré aléatoirement à chaque run s'il n'est pas fourni, jamais affiché). Export Q-Guard
+  `exports-pending/` retiré. **Historique Git réécrit** pour en effacer toute trace, avant la
+  publication sur GitHub en public. Les commits antérieurs au 15/12 ont changé d'identifiant.
+
+## 2026-12-11
+
+### Ajouté
+- **POC initial** (`27dc7fb`) : Selenium 4 Java, Maven Wrapper (seul un JDK 17+ est requis),
+  driver résolu par Selenium Manager, sanity check d'environnement, test E2E « création de compte
+  bancaire » sur la Bank demo, scripts `run` et `update-deps` (mise à jour des dépendances validée
+  par le sanity check, sinon retour arrière). Validé : 20 runs sur 20 en headless, 3 sur 3 en
+  mode fenêtré.
+- **Support macOS** (`bc7ca7e`) : scripts `.sh`, raccourci clavier adapté, procédure
+  `docs/LANCEMENT-MAC.md`.

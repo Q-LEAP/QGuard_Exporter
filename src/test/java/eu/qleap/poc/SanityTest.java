@@ -4,8 +4,7 @@ import static org.junit.Assert.assertTrue;
 
 import java.util.Map;
 
-import org.junit.After;
-import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Capabilities;
@@ -18,22 +17,12 @@ import org.openqa.selenium.remote.RemoteWebDriver;
  */
 public class SanityTest {
 
-    private Browser browser;
-
-    @Before
-    public void setUp() {
-        browser = Browser.open();
-    }
-
-    @After
-    public void tearDown() {
-        if (browser != null) {
-            browser.quit();
-        }
-    }
+    @Rule
+    public final BrowserRule browserRule = new BrowserRule();
 
     @Test
     public void browserDriverAndApplicationReachable() {
+        Browser browser = browserRule.browser();
         Capabilities caps = ((RemoteWebDriver) browser.driver()).getCapabilities();
         Object chrome = caps.getCapability("chrome");
         String driverVersion = chrome instanceof Map ? String.valueOf(((Map<?, ?>) chrome).get("chromedriverVersion")) : "?";

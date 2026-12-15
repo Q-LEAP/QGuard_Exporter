@@ -1,0 +1,77 @@
+# Journal des décisions
+
+Une entrée par décision : le contexte, ce qui a été décidé, et pourquoi. Une décision remplacée
+n'est pas effacée : elle est marquée « remplacée par » la nouvelle.
+
+---
+
+## D1 – Un POC sur un seul framework, sans « run engine » multi-framework
+**Date** : 2026-12-11 · **Statut** : adoptée
+
+- **Contexte** : les exports Q-Guard couvrent 7 frameworks. Un moteur commun qui les piloterait
+  tous a été envisagé.
+- **Décision** : un POC sur Selenium Java d'abord. Les 7 frameworks seront orchestrés par
+  Jenkins (un job ou un stage par framework), pas par un outil maison.
+- **Pourquoi** : Jenkins fournit déjà l'orchestration, les rapports et le trousseau. Un moteur
+  maison serait un « frankenframework » coûteux à maintenir.
+
+## D2 – Environnement auto-maintenu
+**Date** : 2026-12-11 · **Statut** : adoptée
+
+- **Décision** : seul un JDK est requis sur la machine. Maven est fourni par le Maven Wrapper, le
+  driver par Selenium Manager (qui ignore les drivers du PATH), Chrome par Chrome for Testing
+  s'il est absent. Les dépendances sont mises à jour par `update-deps`, gardées seulement si le
+  sanity check passe.
+- **Pourquoi** : pouvoir cloner et lancer sur n'importe quelle machine (poste, Mac, Jenkins,
+  GitHub) sans configuration particulière.
+
+## D3 – Test de validation sur la Bank demo au lieu de l'export QG-7986
+**Date** : 2026-12-11 · **Statut** : adoptée
+
+- **Contexte** : l'export Q-Guard QG-7986 a des problèmes de synchronisation (story QG-8043).
+- **Décision** : un test simple et stable sur la Bank demo (création de compte bancaire), avec
+  des attentes explicites (FluentWait, aucune pause fixe).
+- **Pourquoi** : valider le POC avec un test qui passe à chaque fois. Les exports seront
+  réintégrés quand QG-8043 sera traitée.
+
+## D4 – Aucun secret dans le dépôt
+**Date** : 2026-12-15 · **Statut** : adoptée
+
+- **Contexte** : le dépôt devait devenir public sur GitHub.
+- **Décision** : aucun identifiant, mot de passe ou URL interne non publique dans le code, la
+  config ou l'historique. Les secrets passent par variable d'environnement, trousseau Jenkins ou
+  secrets GitHub. L'historique a été réécrit pour retirer l'export Q-Guard et l'ancien mot de passe
+  de test.
+- **Pourquoi** : un dépôt public expose tout son historique. La règle vaut aussi pour les 6 autres
+  frameworks.
+
+## D5 – GitHub Actions pour tester macOS, Linux et Windows
+**Date** : 2026-12-15 · **Statut** : adoptée
+
+- **Contexte** : pas de Linux à disposition, un Mac seulement ponctuellement. Bitbucket Pipelines
+  n'offre que des runners Linux hébergés.
+- **Décision** : workflow GitHub Actions sur macOS (Apple Silicon et Intel), Linux et Windows,
+  dépôt **public** (minutes gratuites et illimitées). Le job Apple Silicon ne bloque pas la run :
+  ce groupe de runners est souvent saturé.
+- **Pourquoi** : 7 frameworks sur 3 systèmes épuiseraient vite le quota d'un dépôt privé
+  (une minute macOS compte pour 10).
+
+## D6 – GitHub en source de référence, Bitbucket en sauvegarde
+**Date** : 2026-12-15 · **Statut** : adoptée, mise en œuvre après le transfert dans l'organisation
+
+- **Décision** : GitHub est la source de référence (« golden source ») : PR obligatoires et checks
+  verts sur `main`. Bitbucket devient une sauvegarde en miroir, sans développement direct.
+- **Pourquoi** : les checks multi-systèmes tournent sur GitHub. Deux dépôts modifiables
+  finiraient par diverger.
+- **À faire** : transfert du dépôt dans l'organisation GitHub, règles sur `main` (PR, checks
+  `ubuntu-latest`, `windows-latest`, `macos-15-intel`, revue), actions autorisées limitées,
+  secrets d'organisation, miroir automatique vers Bitbucket.
+
+## D7 – Jenkins local pour valider la chaîne
+**Date** : 2026-12-15 · **Statut** : adoptée (temporaire)
+
+- **Décision** : Jenkins LTS en local (`jenkins.war`, JDK 21, `localhost:8080`, sans service
+  Windows), plugins suggérés + HTML Publisher + PowerShell. Pipeline Graph View plutôt que Blue
+  Ocean (en maintenance seulement, lourd).
+- **Pourquoi** : valider le `Jenkinsfile` avant le Jenkins de l'équipe. Limite : l'agent est un
+  poste Windows, pas un conteneur Linux.

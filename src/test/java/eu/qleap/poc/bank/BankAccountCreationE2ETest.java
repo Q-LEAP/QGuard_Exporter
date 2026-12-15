@@ -8,12 +8,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ThreadLocalRandom;
 
-import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.openqa.selenium.By;
 
 import eu.qleap.poc.Browser;
+import eu.qleap.poc.BrowserRule;
 import eu.qleap.poc.PocConfig;
 
 /**
@@ -50,6 +51,9 @@ public class BankAccountCreationE2ETest {
     private static final By SIDENAV_BANK_ACCOUNTS = testId("sidenav-bankaccounts");
     private static final By BANK_ACCOUNT_LIST = testId("bankaccount-list");
 
+    @Rule
+    public final BrowserRule browserRule = new BrowserRule();
+
     private Browser browser;
     private String username;
     private String bankName;
@@ -61,14 +65,7 @@ public class BankAccountCreationE2ETest {
         username = "poc" + runId;
         bankName = "POC Bank " + runId;
         System.out.println("RUN user=" + username + " bank=" + bankName);
-        browser = Browser.open();
-    }
-
-    @After
-    public void tearDown() {
-        if (browser != null) {
-            browser.quit();
-        }
+        browser = browserRule.browser();
     }
 
     @Test

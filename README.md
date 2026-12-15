@@ -10,6 +10,14 @@ Test de validation : `BankAccountCreationE2ETest`, sur la Bank demo en environne
 
 Le test crée ses propres données : il ne dépend ni de l'état de l'application ni des runs précédentes.
 
+**Documentation**
+- [docs/CI.md](docs/CI.md) : runs sur GitHub Actions (macOS, Linux, Windows) et sur Jenkins
+- [docs/LANCEMENT-MAC.md](docs/LANCEMENT-MAC.md) : lancement et vérification sur Mac
+- [docs/DECISIONS.md](docs/DECISIONS.md) : journal des décisions et de leurs raisons
+- [CHANGELOG.md](CHANGELOG.md) : historique des changements
+
+Source de référence : le dépôt GitHub. Bitbucket en est une sauvegarde (décision D6).
+
 ## Prérequis sur la machine
 
 | Prérequis | Pourquoi |
@@ -108,19 +116,32 @@ Toutes les actions passent par `eu.qleap.poc.Browser`. **Il n'y a aucun `Thread.
 
 Ces attentes réessaient toutes les 200 ms, jusqu'à `wait.timeout.seconds`.
 
+## Diagnostic d'un échec
+
+Chaque test ouvre son navigateur par `BrowserRule`. Si le test échoue, la règle enregistre ce
+que le navigateur affichait avant de le fermer :
+- dans la console : `FAILURE <test> url=... title=...` ;
+- dans `target/reports/failures/` : `<test>.png` (capture d'écran) et `<test>.html` (HTML de la page).
+
+Ces fichiers sont publiés avec les rapports : artefact `reports-<système>` sur GitHub, artefacts
+archivés du build sur Jenkins.
+
 ## Structure
 
 ```
 pom.xml                     versions en propriétés, Selenium Manager configuré
 mvnw / mvnw.cmd / .mvn/     wrapper Maven (aucune installation de Maven)
-config/poc.properties       URL, identifiants, options du navigateur
+config/poc.properties       URL et options du navigateur (aucun secret)
 scripts/run.*               sanity check, puis tests, puis rapport
 scripts/update-deps.*       mise à jour automatique protégée par le sanity check
 src/test/java/eu/qleap/poc/
   PocConfig                 lecture de la configuration
   Browser                   création du driver et actions synchronisées
+  BrowserRule               un navigateur par test, capture en cas d'échec
   SanityTest                garde-fou de l'environnement
   bank/BankAccountCreationE2ETest   test de validation du POC
+Jenkinsfile                 pipeline Jenkins
 .github/workflows/poc.yml   run GitHub Actions sur macOS, Linux et Windows
-docs/LANCEMENT-MAC.md       procédure de lancement et de vérification sur Mac
+docs/                       CI, procédure Mac, journal des décisions
+CHANGELOG.md                historique des changements
 ```

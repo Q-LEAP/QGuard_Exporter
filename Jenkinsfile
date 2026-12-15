@@ -54,6 +54,8 @@ pipeline {
     post {
         always {
             junit testResults: 'target/surefire-reports/*.xml', allowEmptyResults: true
+            // Screenshot + page HTML of each failed test (see BrowserRule)
+            archiveArtifacts artifacts: 'target/reports/failures/**', allowEmptyArchive: true
             publishHTML(target: [
                     reportName           : 'Surefire report',
                     reportDir            : 'target/reports',
