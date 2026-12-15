@@ -29,7 +29,8 @@ voir décision D6). Workflow : `.github/workflows/poc.yml`.
 | `windows-latest` | Windows | oui |
 
 Chaque job installe un JDK 17. Chrome est préinstallé sur les runners ; Maven et le driver sont
-téléchargés par la run.
+téléchargés par la run. L'attente maximale y est de 30 s (`WAIT_TIMEOUT_SECONDS`), contre 20 s en
+local : les runners sont loin du serveur de la Bank demo et le premier chargement est plus lent.
 
 ### Lancer une run
 - **Automatiquement** : à chaque push sur `main`, sur les 4 systèmes.

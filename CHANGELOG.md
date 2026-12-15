@@ -19,6 +19,9 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
 - `docs/CI.md` : mise en place et utilisation de Jenkins et de GitHub Actions.
 
 ### Modifié
+- GitHub Actions : attente maximale portée à 30 s (`WAIT_TIMEOUT_SECONDS`), 20 s en local.
+  Les runners GitHub sont loin du serveur de la Bank demo : sanity à 17 s sur macOS, plus de
+  20 s une fois sur Windows (run n°4).
 - macOS : `macos-latest` remplacé par `macos-15` (Apple Silicon) et `macos-15-intel` (`93a13e8`).
   Le job Apple Silicon ne bloque plus la run (`86902fa`).
 - Actions GitHub à jour : `checkout` v7, `setup-java` v6, `upload-artifact` v7 (`86902fa`).

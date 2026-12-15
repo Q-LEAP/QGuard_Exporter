@@ -33,6 +33,10 @@ jobs:
     # The Apple Silicon pool is often saturated (job dropped after 15 min without a runner):
     # it must not turn the whole run red. Its own job still shows its real status.
     continue-on-error: ${{ matrix.os == 'macos-15' }}
+    env:
+      # GitHub runners are far from the bank demo server: the first load of the app can take
+      # close to 20 s (17 s seen on macOS, over 20 s once on Windows). Local default stays 20 s.
+      WAIT_TIMEOUT_SECONDS: '30'
 
     steps:
       - uses: actions/checkout@v7
