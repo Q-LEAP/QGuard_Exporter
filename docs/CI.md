@@ -112,3 +112,4 @@ Désinstallation : arrêter le processus, supprimer le dossier `jenkins-poc`.
 | 2026-12-15 | Jenkins local, build n°1 | ✅ SUCCESS en 42 s | JUnit et rapport HTML publiés |
 | 2026-12-15 | GitHub run n°3 | macOS Intel ✅, Linux ✅, Windows ✅ | premier passage sur Mac ; Apple Silicon toujours sans runner |
 | 2026-12-15 | GitHub run n°4 | macOS Intel ✅, Linux ✅, Windows ❌ puis ✅ | sanity Windows : page de connexion non affichée en 20 s, ponctuel (relance verte). Ajout de la capture en cas d'échec |
+| 2026-12-15 | GitHub run n°6 (`d02223f`) | macOS Intel ✅, Linux ✅, Windows ✅ | actions v7/v6/v7, capture en cas d'échec, attente 30 s : aucun avertissement GitHub. **POC validé sur les 3 systèmes** |
