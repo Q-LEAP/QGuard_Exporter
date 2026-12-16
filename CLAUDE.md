@@ -23,7 +23,7 @@ Contexte pour Claude Code. À lire en entier avant toute modification.
 | Dépôt de référence | https://github.com/Q-LEAP/QGuard_Exporter (public, branche `main`) |
 | Copie locale (Windows) | dossier `QGuard exports\poc-selenium-java` du poste de développement |
 | Scripts exportés par Q-Guard (7 frameworks, runs du 09/12) | `..\run\` et `..\test\*.zip`, **hors dépôt** |
-| Bitbucket | ancienne source, deviendra un miroir en lecture seule (D6) |
+| Bitbucket | `q-guard/qguard-poc-selenium-java`, public, miroir en lecture seule de GitHub (D6) : voir `docs/CI.md` § « Miroir vers Bitbucket » |
 | Jira / Confluence | via le connecteur Atlassian de Claude (projet QG) |
 
 ## Commandes
@@ -103,11 +103,11 @@ Langue : documentation en **français** ; code, commentaires et messages de comm
 
 ## Reste à faire
 
-1. **Organisation GitHub (D6)**, à faire par un admin Q-LEAP : protéger `main` (PR obligatoire,
-   1 revue, checks `ubuntu-latest`, `windows-latest`, `macos-15-intel`), limiter les actions
-   autorisées, créer les secrets d'organisation.
-2. **Miroir vers Bitbucket** : workflow GitHub Actions qui pousse `main` vers Bitbucket (token
-   Bitbucket en secret).
+1. **Organisation GitHub (D6)** : protéger `main` (PR obligatoire, 1 revue, checks
+   `ubuntu-latest`, `windows-latest`, `macos-15-intel`) est **à discuter avec le PO et le CTO** ;
+   ne pas le proposer d'office. Limiter les actions autorisées, créer les secrets d'organisation.
+2. **Miroir vers Bitbucket** : workflow `mirror-bitbucket.yml` en place ; reste à créer le secret
+   `BITBUCKET_MIRROR_TOKEN` et à restreindre l'écriture sur la `main` de Bitbucket.
 3. **Jenkins d'équipe** : outil JDK déclaré, agent Linux en conteneur (Chrome en `--no-sandbox`,
    `--disable-dev-shm-usage`), un stage ou un job par framework.
 4. **6 autres frameworks** (Selenium Python, JS/Mocha, C#/xUnit, Robot Selenium, Robot Browser,
@@ -117,3 +117,7 @@ Langue : documentation en **français** ; code, commentaires et messages de comm
    un export = un projet Maven autonome, `playwright.config.ts` minimal dans l'export Playwright.
 6. **macOS Apple Silicon** : remettre `macos-15` dans les runs par défaut avant le retrait des
    runners Intel par GitHub (annoncé pour août 2027).
+
+> **Priorités (décision du 2026-12-16)** : d'abord fiabiliser le pipeline (Jenkins, miroir
+> Bitbucket). Les points 4 et 5 attendent la fin de ces préparatifs. Ne pas modifier les stories
+> ni les tickets Jira pour le moment : lecture seule.

@@ -1,0 +1,49 @@
+name: Mirror to Bitbucket
+
+# GitHub is the source of truth, Bitbucket a read-only backup (decision D6).
+# Every push on main is copied to Bitbucket main, as a fast-forward only: no --force, so if
+# someone committed on Bitbucket directly, the mirror fails instead of erasing that work.
+#
+# Needs the repository secret BITBUCKET_MIRROR_TOKEN: a Bitbucket *repository access token*
+# (Repository settings > Access tokens) with the "Repositories: Write" permission. Without it
+# the job is skipped, not failed.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: mirror-bitbucket
+  cancel-in-progress: false   # pushes are applied one after the other, in order
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    if: github.repository == 'Q-LEAP/QGuard_Exporter'
+    runs-on: ubuntu-latest
+    env:
+      BITBUCKET_REPO: q-guard/qguard-poc-selenium-java
+      BITBUCKET_MIRROR_TOKEN: ${{ secrets.BITBUCKET_MIRROR_TOKEN }}
+    steps:
+      - name: Check the token
+        id: token
+        run: |
+          if [ -z "$BITBUCKET_MIRROR_TOKEN" ]; then
+            echo "::warning::BITBUCKET_MIRROR_TOKEN is not set: Bitbucket is not updated."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.present == 'true'
+        with:
+          fetch-depth: 0              # full history: Bitbucket needs every commit it lacks
+          persist-credentials: false  # the GitHub token is not needed to push elsewhere
+
+      - name: Push main to Bitbucket
+        if: steps.token.outputs.present == 'true'
+        run: |
+          git push "https://x-token-auth:${BITBUCKET_MIRROR_TOKEN}@bitbucket.org/${BITBUCKET_REPO}.git" HEAD:refs/heads/main

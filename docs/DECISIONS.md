@@ -67,9 +67,14 @@ n'est pas effacée : elle est marquée « remplacée par » la nouvelle.
 - **Pourquoi** : les checks multi-systèmes tournent sur GitHub. Deux dépôts modifiables
   finiraient par diverger.
 - **Fait (2026-12-16)** : dépôt transféré dans l'organisation : `Q-LEAP/QGuard_Exporter`.
-- **À faire** : règles sur `main` (PR, checks
-  `ubuntu-latest`, `windows-latest`, `macos-15-intel`, revue), actions autorisées limitées,
-  secrets d'organisation, miroir automatique vers Bitbucket.
+  Bitbucket remis à jour (avance rapide). Workflow `mirror-bitbucket.yml` : chaque push sur `main`
+  est recopié sur Bitbucket, en avance rapide seulement (jamais `--force` : un commit fait
+  directement sur Bitbucket bloque le miroir au lieu d'être effacé). Il s'authentifie par un token
+  d'accès au dépôt Bitbucket, limité à ce dépôt, plutôt qu'un token personnel.
+- **À faire** : créer le secret `BITBUCKET_MIRROR_TOKEN` (voir `docs/CI.md`) ; restreindre
+  l'écriture sur la `main` de Bitbucket ; règles sur `main` côté GitHub (PR, checks
+  `ubuntu-latest`, `windows-latest`, `macos-15-intel`, revue), **à discuter avec le PO et le CTO** ;
+  actions autorisées limitées, secrets d'organisation.
 
 ## D7 – Jenkins local pour valider la chaîne
 **Date** : 2026-12-15 · **Statut** : adoptée (temporaire)

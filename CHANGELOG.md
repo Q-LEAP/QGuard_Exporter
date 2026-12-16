@@ -7,6 +7,10 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
 ## 2026-12-16
 
 ### Ajouté
+- **Miroir vers Bitbucket** : workflow `.github/workflows/mirror-bitbucket.yml`. Chaque push sur
+  `main` est recopié sur Bitbucket, en avance rapide seulement. Secret `BITBUCKET_MIRROR_TOKEN`
+  à créer (procédure dans `docs/CI.md`, section « Miroir vers Bitbucket ») ; sans lui, le job est
+  ignoré. Bitbucket remis à jour à la main au même moment (`e1bc7e2` → `3e5277e`).
 - `Browser.fill(...)` : remplit un formulaire entier et vérifie que tous les champs gardent leur
   valeur avant de continuer. Utilisé pour l'inscription, la connexion et le compte bancaire.
   Motif : runs GitHub de `ea3d4c0` et `8b0b4ee` en échec sur Windows, « First Name » (et une fois

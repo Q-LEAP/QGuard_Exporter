@@ -11,7 +11,7 @@ Test de validation : `BankAccountCreationE2ETest`, sur la Bank demo en environne
 Le test crée ses propres données : il ne dépend ni de l'état de l'application ni des runs précédentes.
 
 **Documentation**
-- [docs/CI.md](docs/CI.md) : runs sur GitHub Actions (macOS, Linux, Windows) et sur Jenkins
+- [docs/CI.md](docs/CI.md) : runs sur GitHub Actions (macOS, Linux, Windows) et sur Jenkins, miroir vers Bitbucket
 - [docs/LANCEMENT-MAC.md](docs/LANCEMENT-MAC.md) : lancement et vérification sur Mac
 - [docs/DECISIONS.md](docs/DECISIONS.md) : journal des décisions et de leurs raisons
 - [CHANGELOG.md](CHANGELOG.md) : historique des changements
