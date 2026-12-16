@@ -137,13 +137,13 @@ dessus : toute modification passe par GitHub, puis est recopiée.
 
 | Élément | Valeur |
 |---|---|
-| Dépôt Bitbucket | `q-guard/qguard-poc-selenium-java` (public) |
+| Dépôt Bitbucket | `q-guard/qguard-poc-selenium-java` (privé depuis le 2026-12-16) |
 | Workflow | `.github/workflows/mirror-bitbucket.yml` |
 | Déclenchement | chaque push sur `main`, ou à la main (**Actions** > **Mirror to Bitbucket** > **Run workflow**) |
 | Ce qui est copié | la branche `main` uniquement |
 | Mode | avance rapide (fast-forward) seulement, **jamais `--force`** |
 | Secret requis | `BITBUCKET_MIRROR_TOKEN` (secret du dépôt GitHub) |
-| État au 2026-12-16 | `main` Bitbucket à jour à la main (`3e5277e`) ; workflow en place, **secret à créer** |
+| État au 2026-12-16 | **actif** : secret créé, première copie automatique réussie (`4538dc6`) |
 
 ### Mise en place (une seule fois)
 1. Dans Bitbucket : dépôt > **Repository settings** > **Access tokens** > **Create access token**.
@@ -162,7 +162,9 @@ set` : la run reste verte.
 git ls-remote https://github.com/Q-LEAP/QGuard_Exporter.git refs/heads/main
 git ls-remote https://bitbucket.org/q-guard/qguard-poc-selenium-java.git refs/heads/main
 ```
-Les deux commandes doivent afficher le même identifiant de commit.
+Les deux commandes doivent afficher le même identifiant de commit. La seconde demande une
+connexion Bitbucket (dépôt privé) ; sans compte Bitbucket, regarder plutôt la dernière run du
+workflow **Mirror to Bitbucket** dans l'onglet **Actions** de GitHub : elle doit être verte.
 
 ### Si le miroir échoue
 | Message | Cause | Action |

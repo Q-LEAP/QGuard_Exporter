@@ -23,7 +23,7 @@ Contexte pour Claude Code. À lire en entier avant toute modification.
 | Dépôt de référence | https://github.com/Q-LEAP/QGuard_Exporter (public, branche `main`) |
 | Copie locale (Windows) | dossier `QGuard exports\poc-selenium-java` du poste de développement |
 | Scripts exportés par Q-Guard (7 frameworks, runs du 09/12) | `..\run\` et `..\test\*.zip`, **hors dépôt** |
-| Bitbucket | `q-guard/qguard-poc-selenium-java`, public, miroir en lecture seule de GitHub (D6) : voir `docs/CI.md` § « Miroir vers Bitbucket » |
+| Bitbucket | `q-guard/qguard-poc-selenium-java`, privé, miroir en lecture seule de GitHub (D6) : voir `docs/CI.md` § « Miroir vers Bitbucket » |
 | Jira / Confluence | via le connecteur Atlassian de Claude (projet QG) |
 
 ## Commandes
@@ -106,8 +106,9 @@ Langue : documentation en **français** ; code, commentaires et messages de comm
 1. **Organisation GitHub (D6)** : protéger `main` (PR obligatoire, 1 revue, checks
    `ubuntu-latest`, `windows-latest`, `macos-15-intel`) est **à discuter avec le PO et le CTO** ;
    ne pas le proposer d'office. Limiter les actions autorisées, créer les secrets d'organisation.
-2. **Miroir vers Bitbucket** : workflow `mirror-bitbucket.yml` en place ; reste à créer le secret
-   `BITBUCKET_MIRROR_TOKEN` et à restreindre l'écriture sur la `main` de Bitbucket.
+2. **Miroir vers Bitbucket** : actif depuis le 2026-12-16 (`mirror-bitbucket.yml`, secret
+   `BITBUCKET_MIRROR_TOKEN`). Dépôt Bitbucket privé. Reste à restreindre l'écriture sur la `main` de
+   Bitbucket au seul token `github-mirror` (en cours avec l'admin Bitbucket).
 3. **Jenkins d'équipe** : outil JDK déclaré, agent Linux en conteneur (Chrome en `--no-sandbox`,
    `--disable-dev-shm-usage`), un stage ou un job par framework.
 4. **6 autres frameworks** (Selenium Python, JS/Mocha, C#/xUnit, Robot Selenium, Robot Browser,

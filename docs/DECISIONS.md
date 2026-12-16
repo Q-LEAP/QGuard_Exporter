@@ -71,8 +71,10 @@ n'est pas effacée : elle est marquée « remplacée par » la nouvelle.
   est recopié sur Bitbucket, en avance rapide seulement (jamais `--force` : un commit fait
   directement sur Bitbucket bloque le miroir au lieu d'être effacé). Il s'authentifie par un token
   d'accès au dépôt Bitbucket, limité à ce dépôt, plutôt qu'un token personnel.
-- **À faire** : créer le secret `BITBUCKET_MIRROR_TOKEN` (voir `docs/CI.md`) ; restreindre
-  l'écriture sur la `main` de Bitbucket ; règles sur `main` côté GitHub (PR, checks
+  Secret `BITBUCKET_MIRROR_TOKEN` créé ; première copie automatique réussie (`4538dc6`).
+  Dépôt Bitbucket passé en privé.
+- **À faire** : restreindre
+  l'écriture sur la `main` de Bitbucket (avec l'admin Bitbucket) ; règles sur `main` côté GitHub (PR, checks
   `ubuntu-latest`, `windows-latest`, `macos-15-intel`, revue), **à discuter avec le PO et le CTO** ;
   actions autorisées limitées, secrets d'organisation.
 
