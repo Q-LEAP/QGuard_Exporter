@@ -86,3 +86,26 @@ n'est pas effacée : elle est marquée « remplacée par » la nouvelle.
   Ocean (en maintenance seulement, lourd).
 - **Pourquoi** : valider le `Jenkinsfile` avant le Jenkins de l'équipe. Limite : l'agent est un
   poste Windows, pas un conteneur Linux.
+
+## D8 – Veille des versions Q-Guard par Jenkins
+**Date** : 2026-12-16 · **Statut** : adoptée (Jenkins local, temporaire)
+
+- **Contexte** : chaque nouvelle version de Q-Guard sur DEV et TEST peut casser le service d'export. On
+  veut le savoir sans action manuelle, avec un rapport détaillé.
+- **Décision** :
+  - un job Jenkins quotidien (5 h 00) lit la version **dans le front, sans connexion** ; s'il y a une
+    nouvelle version, il exporte en Selenium Java un **test case de référence propre à chaque
+    environnement** (les bases DEV et TEST ne sont pas répliquées), lance le sanity check puis le script
+    exporté, et envoie le rapport par e-mail ;
+  - l'export passe par l'appel du bouton « Export » du front (`/api/test-cases/exporter`), avec un compte
+    Q-Guard rangé dans le trousseau Jenkins ;
+  - l'export est exécuté **tel quel**, sauf Chrome en headless ; toute modification est listée dans le
+    rapport ;
+  - l'outillage est un seul programme Java lancé par le JDK (`qguard-watch/QGuardWatch.java`) : aucun
+    prérequis ajouté (D2), même code sous Windows et Linux ;
+  - adresses, IDs de test case, comptes, destinataires et exports restent dans Jenkins (D4).
+- **Pourquoi** : DEV et TEST ne sont joignables que du réseau Q-Leap (pas de GitHub Actions possible). La
+  version n'a pas d'adresse officielle, mais le front l'embarque dans un fichier public. Retoucher l'export
+  au minimum garde visibles les vrais bugs d'export.
+- **Limites** : l'appel d'export n'est pas une API documentée et la gateway doit disparaître (QG-7005) ;
+  Jenkins local = poste allumé (tâche planifiée « Jenkins POC », réveil à 4 h 45, sur secteur).

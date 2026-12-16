@@ -7,6 +7,13 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
 ## 2026-12-16
 
 ### Ajouté
+- **Veille des versions Q-Guard** (D8, `docs/QGUARD-WATCH.md`) : job Jenkins quotidien à 5 h 00
+  (`qguard-watch/Jenkinsfile`) qui lit la version de DEV et TEST, exporte un test case de référence en
+  Selenium Java, lance le sanity check puis le script exporté et envoie un rapport HTML détaillé. Outil
+  `qguard-watch/QGuardWatch.java` (JDK seul) et scripts `scripts/run-export.ps1` / `.sh` (mêmes codes de
+  sortie que `run.*`). Validé sur le Jenkins local : chaîne complète sur DEV v1.18.6 et TEST v1.18.5, runs des
+  scripts exportés en échec comme attendu (QG-8043, mot de passe exporté `********`). E-mail : SMTP à
+  configurer.
 - `docs/PROTECTION-MAIN.md` : procédure de protection de `main` par un ruleset GitHub, avec
   vérification et retour arrière. Réglages décidés : PR obligatoire, CI verte sur les 3 systèmes,
   0 approbation exigée, aucun contournement ; droit d'écriture géré par l'admin. À présenter au PO

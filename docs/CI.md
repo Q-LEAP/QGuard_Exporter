@@ -75,7 +75,12 @@ Jenkins LTS sans service Windows, utilisable par un seul poste :
 | Données | `C:\Users\<utilisateur>\jenkins-poc\home` ; journal : `jenkins-poc\jenkins.log` |
 | Plugins | sélection suggérée (Pipeline, Git, JUnit, Credentials Binding, Timestamper, Pipeline Graph View…) + **HTML Publisher** + **PowerShell** |
 
-Lancement (Jenkins tourne tant que le processus est ouvert) :
+Démarrage automatique : tâche planifiée Windows **« Jenkins POC »**, à l'ouverture de session et chaque jour
+à 4 h 45 en sortant le PC de veille (pour la veille des versions de 5 h 00, voir
+[QGUARD-WATCH.md](QGUARD-WATCH.md)). Elle lance `jenkins-poc\bin\start-jenkins.ps1`, qui ne fait rien si
+Jenkins tourne déjà.
+
+Lancement à la main (Jenkins tourne tant que le processus est ouvert) :
 ```powershell
 $env:JENKINS_HOME = "$env:USERPROFILE\jenkins-poc\home"
 & "C:\Program Files\Java\jdk-21\bin\java.exe" -jar "$env:USERPROFILE\jenkins-poc\bin\jenkins.war" --httpPort=8080 --httpListenAddress=127.0.0.1
@@ -191,3 +196,4 @@ Copie manuelle depuis un poste (identifiants Bitbucket personnels, même règle 
 | 2026-12-16 | GitHub runs n°10 et 11 (`ea3d4c0`, `8b0b4ee`) | macOS Intel ✅, Linux ✅, Windows ❌ | E2E Windows : formulaire d'inscription vidé après la saisie, bouton « Sign up » désactivé. Code de sortie 1 au lieu de 2 (appel `-command`) |
 | 2026-12-16 | GitHub run n°12 (`e0a2f73`) | macOS Intel ✅, Linux ✅, Windows ✅ | `Browser.fill` (revérifie tout le formulaire) et `run.ps1` lancé par `powershell -File` |
 | 2026-12-16 | Jenkins local, build n°2 (`3e5277e`) | ✅ SUCCESS en 46 s | `Jenkinsfile` : `run.ps1` lancé par `powershell -File` (étape `bat`). Build lancé par l'API |
+| 2026-12-16 | Jenkins local, veille Q-Guard (job d'essai, builds n°1 et 2) | n°1 UNSTABLE (attendu), n°2 SUCCESS | n°1 forcé : version, export, préparation, sanity ✅ sur DEV v1.18.6 et TEST v1.18.5, scripts exportés ❌ (QG-8043, mot de passe `********`), e-mail non envoyé (SMTP). n°2 : « aucune nouvelle version » en 15 s |

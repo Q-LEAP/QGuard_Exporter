@@ -1,0 +1,258 @@
+// Q-Guard version watch - Jenkins declarative pipeline (see docs/QGUARD-WATCH.md)
+//
+// Every day at 05:00, for each Q-Guard environment (DEV, TEST):
+//   1. read the deployed version (no login); stop for this environment if it did not change
+//   2. export the reference test case in Selenium Java (Q-Guard API, account from the credentials store)
+//   3. prepare it (class in src/test/java, headless) and compare it with the previous export
+//   4. scripts/run-export.* : sanity check, then the exported test
+//   5. HTML report, JUnit results, artifacts, and an email
+//
+// Nothing internal is written here. Configuration, in Manage Jenkins > System > Global properties:
+//   QGUARD_ENVS            environments to watch, e.g. "DEV,TEST"
+//   QGUARD_<ENV>_URL       Q-Guard front URL of the environment
+//   QGUARD_<ENV>_TESTCASE  id of the reference test case on that environment (DEV and TEST differ)
+//   QGUARD_REPORT_TO       recipients of the report
+//   QGUARD_LOCAL_SOURCE    trial job only: local folder to copy instead of the SCM checkout
+// Credentials: "qguard-account" (Username with password), the Q-Guard account used for the export.
+// State (last version and last export per environment): $JENKINS_HOME/qguard-watch-state/<ENV>/
+
+pipeline {
+    agent any
+
+    triggers {
+        cron('0 5 * * *')
+    }
+
+    parameters {
+        booleanParam(name: 'FORCE', defaultValue: false, description: 'Run even if the version did not change')
+        string(name: 'ENVIRONMENTS', defaultValue: '', description: 'Environments to watch, e.g. DEV or DEV,TEST (empty: QGUARD_ENVS)')
+        booleanParam(name: 'HEADLESS', defaultValue: true, description: 'Run Chrome without a window')
+        booleanParam(name: 'SEND_EMAIL', defaultValue: true, description: 'Email the report to QGUARD_REPORT_TO')
+        string(name: 'LOCAL_SOURCE', defaultValue: '', description: 'Trial only: copy the project from this local folder instead of the SCM checkout')
+    }
+
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: '60'))
+        disableConcurrentBuilds()
+        timeout(time: 60, unit: 'MINUTES')
+    }
+
+    stages {
+        stage('Source') {
+            steps {
+                script {
+                    // Trial job only (local Jenkins, before the branch is pushed): copy a local working
+                    // copy. QGUARD_LOCAL_SOURCE (global property) also covers the 05:00 scheduled runs.
+                    def local = params.LOCAL_SOURCE?.trim() ?: env.QGUARD_LOCAL_SOURCE?.trim()
+                    if (local) {
+                        // robocopy exit codes below 8 mean success
+                        bat(script: "robocopy \"${local}\" . /E /NFL /NDL /NJH /NJS /XD .git target out & if %ERRORLEVEL% LSS 8 exit /b 0")
+                    } else {
+                        checkout scm
+                    }
+                }
+            }
+        }
+
+        stage('Watch') {
+            steps {
+                script {
+                    def envs = (params.ENVIRONMENTS?.trim() ?: (env.QGUARD_ENVS ?: 'DEV,TEST'))
+                            .split(',').collect { it.trim().toUpperCase() }.findAll { it }
+                    dir('out') { deleteDir() }
+                    def ran = false
+                    def worst = 0   // 0 ok, 1 unstable (tests), 2 failure (version/export/sanity)
+                    removeExportedSources()
+                    for (e in envs) {
+                        def r = watchEnvironment(e)
+                        ran = ran || r.ran
+                        worst = Math.max(worst, r.severity)
+                    }
+                    env.QGW_RAN = ran ? 'true' : 'false'
+                    currentBuild.description = ran ? envs.collect { e -> "${e} ${readStatus(e).version ?: '?'}" }.join(' · ') : 'aucune nouvelle version'
+                    if (worst == 2) {
+                        currentBuild.result = 'FAILURE'
+                    } else if (worst == 1) {
+                        currentBuild.result = 'UNSTABLE'
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            script {
+                if (fileExists('out')) {
+                    qgw('report out out/report.html', 'out/report.log')
+                    junit(testResults: 'out/**/*-reports/*.xml', allowEmptyResults: true, skipMarkingBuildUnstable: true)
+                    archiveArtifacts(artifacts: 'out/**', allowEmptyArchive: true)
+                    publishHTML([reportName: 'Q-Guard watch report', reportDir: 'out', reportFiles: 'report.html',
+                                 keepAll: true, alwaysLinkToLastBuild: true, allowMissing: true])
+                }
+                if (params.SEND_EMAIL && env.QGW_RAN == 'true' && env.QGUARD_REPORT_TO?.trim()) {
+                    try {
+                        emailext(
+                            to: env.QGUARD_REPORT_TO,
+                            subject: "[Q-Guard watch] ${currentBuild.currentResult} - ${currentBuild.description}",
+                            mimeType: 'text/html',
+                            body: '${FILE,path="out/report.html"}',
+                            attachmentsPattern: 'out/report.html,out/*/export.zip,out/*/export.diff,out/*/html/surefire.html',
+                            attachLog: true, compressLog: true)
+                    } catch (err) {
+                        echo "EMAIL NOT SENT: ${err}"
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+
+/** Watches one environment. Returns [ran: true if a run happened, severity: 0 ok, 1 tests failed, 2 failure]. */
+def watchEnvironment(String e) {
+    def out = "out/${e}"
+    def st = [env: e, testcase: env."QGUARD_${e}_TESTCASE" ?: '', export: '-', sanity: '-', run: '-']
+    def url = env."QGUARD_${e}_URL"
+    def stateDir = "${env.JENKINS_HOME}/qguard-watch-state/${e}"
+    stage("${e}") {
+        if (!url || !st.testcase) {
+            st.note = "configuration incomplète : QGUARD_${e}_URL et QGUARD_${e}_TESTCASE"
+            st.error = st.note
+            writeStatus(e, st)
+            return
+        }
+        // 1. version
+        if (qgw("version ${url}", "${out}/version.log") != 0) {
+            st.error = "Version illisible.\n" + logTail("${out}/version.log")
+            st.export = 'non lancé'
+            writeStatus(e, st)
+            st.severity = 2
+            return
+        }
+        st.version = readFile("${out}/version.log").trim().readLines().last().trim()
+        st['version.previous'] = fileExists("${stateDir}/version.txt") ? readFile("${stateDir}/version.txt").trim() : 'aucune'
+        if (st.version == st['version.previous'] && !params.FORCE) {
+            st.note = 'version inchangée'
+            st.export = 'non lancé'
+            writeStatus(e, st)
+            return
+        }
+        st.note = (st.version == st['version.previous']) ? 'run forcée, version inchangée' : 'nouvelle version'
+        st.ran = true
+
+        // 2. export
+        def rc
+        withCredentials([usernamePassword(credentialsId: 'qguard-account', usernameVariable: 'QGUARD_USERNAME', passwordVariable: 'QGUARD_PASSWORD')]) {
+            rc = qgw("export ${url} ${st.testcase} ${out}/export.zip", "${out}/export.log")
+        }
+        if (rc != 0) {
+            st.export = 'échec'
+            st.error = "Export en échec.\n" + logTail("${out}/export.log")
+            writeStatus(e, st)
+            st.severity = 2
+            return
+        }
+        st.export = 'OK'
+
+        // 3. prepare + compare with the previous export of this environment
+        removeExportedSources()
+        if (qgw("prepare ${out}/export.zip src/test/java ${out}/prepare.properties ${params.HEADLESS ? '--headless' : ''}", "${out}/prepare.log") != 0) {
+            st.export = 'échec'
+            st.error = "Export inexploitable.\n" + logTail("${out}/prepare.log")
+            writeStatus(e, st)
+            st.severity = 2
+            return
+        }
+        if (fileExists("${stateDir}/export.java")) {
+            qgw("diff \"${stateDir}/export.java\" ${out}/export.java ${out}/export.diff", "${out}/diff.log")
+        } else {
+            writeFile(file: "${out}/export.diff", text: 'premier export de cet environnement : rien à comparer\n')
+        }
+        // The export worked: remember this version and export (a failed export is retried the next night).
+        writeFile(file: "${stateDir}/version.txt", text: st.version + '\n')
+        writeFile(file: "${stateDir}/export.java", text: readFile("${out}/export.java"))
+
+        // 4. sanity check + exported test (same entry as a local run: scripts/run-export.*)
+        def prep = readProps("${out}/prepare.properties")
+        def code = isUnix()
+                ? sh(returnStatus: true, script: "sh scripts/run-export.sh '${prep['app.url']}' '${prep['class']}' > '${out}/run.log' 2>&1")
+                : bat(returnStatus: true, script: "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\run-export.ps1 \"${prep['app.url']}\" \"${prep['class']}\" > \"${out.replace('/', '\\')}\\run.log\" 2>&1")
+        copyDir('target/export-reports/sanity', "${out}/sanity-reports")
+        copyDir('target/export-reports/run', "${out}/run-reports")
+        copyDir('target/reports', "${out}/html")
+        st.sanity = (code == 1) ? 'KO' : 'OK'
+        st.run = (code == 0) ? 'OK' : (code == 2 ? 'KO' : 'non lancé')
+        if (code == 1) {
+            st.error = "Sanity check en échec : environnement pas prêt, script exporté non lancé.\n" + logTail("${out}/run.log")
+        } else if (code > 2) {
+            st.error = "Run interrompue (code ${code}).\n" + logTail("${out}/run.log")
+        }
+        writeStatus(e, st)
+        st.severity = (code == 0) ? 0 : (code == 2 ? 1 : 2)
+    }
+    return [ran: st.ran ?: false, severity: st.severity ?: (st.error ? 2 : 0)]
+}
+
+/** Runs QGuardWatch.java with the JDK; output to a log file. Returns the exit code. */
+def qgw(String args, String log) {
+    def dir = log.contains('/') ? log.substring(0, log.lastIndexOf('/')) : '.'
+    // enableAIAcaIssuers: fetch a missing intermediate certificate from the certificate itself
+    // (TEST served only its leaf certificate on 2026-12-16). Certificates are still verified.
+    def cmd = "java -Dcom.sun.security.enableAIAcaIssuers=true qguard-watch/QGuardWatch.java ${args}"
+    if (isUnix()) {
+        return sh(returnStatus: true, script: "mkdir -p '${dir}' && ${cmd} > '${log}' 2>&1")
+    }
+    def wdir = dir.replace('/', '\\')
+    def wlog = log.replace('/', '\\')
+    return bat(returnStatus: true, script: "@if not exist \"${wdir}\" mkdir \"${wdir}\"\r\n@${cmd} > \"${wlog}\" 2>&1")
+}
+
+def logTail(String log) {
+    if (!fileExists(log)) {
+        return ''
+    }
+    def lines = readFile(log).readLines()
+    return lines.subList(Math.max(0, lines.size() - 25), lines.size()).join('\n')
+}
+
+def writeStatus(String e, Map st) {
+    def text = st.findAll { k, v -> v != null && !(k in ['ran', 'severity']) }
+            .collect { k, v -> "${k}=" + v.toString().replace('\\', '\\\\').replace('\n', '\\n') }.join('\n')
+    writeFile(file: "out/${e}/status.properties", text: text + '\n', encoding: 'UTF-8')
+}
+
+def readStatus(String e) {
+    return fileExists("out/${e}/status.properties") ? readProps("out/${e}/status.properties") : [:]
+}
+
+/** Minimal .properties reader (no plugin needed). */
+def readProps(String path) {
+    def m = [:]
+    readFile(file: path, encoding: 'UTF-8').readLines().each { line ->
+        def i = line.indexOf('=')
+        if (i > 0 && !line.startsWith('#')) {
+            m[line.substring(0, i).trim()] = line.substring(i + 1).replace('\\n', '\n').replace('\\\\', '\\')
+        }
+    }
+    return m
+}
+
+/** Removes exported classes left in the default package of src/test/java (never the POC sources). */
+def removeExportedSources() {
+    if (isUnix()) {
+        sh 'find src/test/java -maxdepth 1 -name "*.java" -delete'
+    } else {
+        bat '@if exist src\\test\\java\\*.java del /q src\\test\\java\\*.java'
+    }
+}
+
+def copyDir(String from, String to) {
+    if (isUnix()) {
+        sh "if [ -d '${from}' ]; then mkdir -p '${to}' && cp -R '${from}/.' '${to}/'; fi"
+    } else {
+        bat "@if exist \"${from.replace('/', '\\')}\" robocopy \"${from.replace('/', '\\')}\" \"${to.replace('/', '\\')}\" /E /NFL /NDL /NJH /NJS & @if %ERRORLEVEL% LSS 8 exit /b 0"
+    }
+}

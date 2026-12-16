@@ -25,6 +25,7 @@ Contexte pour Claude Code. À lire en entier avant toute modification.
 | Scripts exportés par Q-Guard (7 frameworks, runs du 09/12) | `..\run\` et `..\test\*.zip`, **hors dépôt** |
 | Bitbucket | `q-guard/qguard-poc-selenium-java`, privé, miroir en lecture seule de GitHub (D6) : voir `docs/CI.md` § « Miroir vers Bitbucket » |
 | Jira / Confluence | via le connecteur Atlassian de Claude (projet QG) |
+| Veille des versions Q-Guard | `docs/QGUARD-WATCH.md` ; config (URL, IDs de test case, e-mail) et compte `qguard-account` **dans Jenkins uniquement** |
 
 ## Commandes
 
@@ -42,7 +43,13 @@ gh run view <id> --log-failed -R Q-LEAP/QGuard_Exporter
 gh workflow run poc.yml -f systems=all -R Q-LEAP/QGuard_Exporter   # all | macos | macos-arm64 | linux | windows
 ```
 
-Sur macOS / Linux : `sh scripts/run.sh` et `sh scripts/update-deps.sh`.
+```powershell
+# Veille des versions Q-Guard (outil JDK seul)
+java -Dcom.sun.security.enableAIAcaIssuers=true qguard-watch/QGuardWatch.java version <frontUrl>
+scripts\run-export.ps1 <appUrl> <TestClass>    # sanity check puis classe exportée (dans src/test/java)
+```
+
+Sur macOS / Linux : `sh scripts/run.sh`, `sh scripts/update-deps.sh` et `sh scripts/run-export.sh`.
 
 Codes de sortie de `run.*` : `0` tout vert · `1` sanity check en échec (environnement, tests non
 lancés) · `2` au moins un test E2E en échec. Jenkins : 1 → FAILURE, 2 → UNSTABLE.
@@ -118,6 +125,10 @@ Langue : documentation en **français** ; code, commentaires et messages de comm
    un export = un projet Maven autonome, `playwright.config.ts` minimal dans l'export Playwright.
 6. **macOS Apple Silicon** : remettre `macos-15` dans les runs par défaut avant le retrait des
    runners Intel par GitHub (annoncé pour août 2027).
+7. **Veille des versions Q-Guard (D8)** : créer le job `qguard-version-watch` depuis GitHub (script
+   `qguard-watch/Jenkinsfile`), retirer `QGUARD_LOCAL_SOURCE` et le job d'essai ; configurer le SMTP
+   (Microsoft 365) ; faire servir la chaîne de certificats complète sur TEST ; captures d'écran et valeurs
+   masquées pour les scripts exportés.
 
 > **Priorités (décision du 2026-12-16)** : d'abord fiabiliser le pipeline (Jenkins, miroir
 > Bitbucket). Les points 4 et 5 attendent la fin de ces préparatifs. Ne pas modifier les stories

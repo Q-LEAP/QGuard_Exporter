@@ -14,6 +14,7 @@ Le test crée ses propres données : il ne dépend ni de l'état de l'applicatio
 - [docs/CI.md](docs/CI.md) : runs sur GitHub Actions (macOS, Linux, Windows) et sur Jenkins, miroir vers Bitbucket
 - [docs/LANCEMENT-MAC.md](docs/LANCEMENT-MAC.md) : lancement et vérification sur Mac
 - [docs/DECISIONS.md](docs/DECISIONS.md) : journal des décisions et de leurs raisons
+- [docs/QGUARD-WATCH.md](docs/QGUARD-WATCH.md) : veille des versions Q-Guard (export et run chaque nuit sur DEV et TEST, rapport par e-mail)
 - [docs/PROTECTION-MAIN.md](docs/PROTECTION-MAIN.md) : procédure de protection de `main` sur GitHub (à valider)
 - [CHANGELOG.md](CHANGELOG.md) : historique des changements
 
@@ -136,6 +137,8 @@ mvnw / mvnw.cmd / .mvn/     wrapper Maven (aucune installation de Maven)
 config/poc.properties       URL et options du navigateur (aucun secret)
 scripts/run.*               sanity check, puis tests, puis rapport
 scripts/update-deps.*       mise à jour automatique protégée par le sanity check
+scripts/run-export.*        sanity check puis script exporté par Q-Guard (veille des versions)
+qguard-watch/               veille des versions Q-Guard : Jenkinsfile et outil QGuardWatch.java
 src/test/java/eu/qleap/poc/
   PocConfig                 lecture de la configuration
   Browser                   création du driver et actions synchronisées
