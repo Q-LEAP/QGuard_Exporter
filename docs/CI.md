@@ -16,7 +16,7 @@ Codes de sortie des scripts :
 
 ## GitHub Actions
 
-Dépôt : https://github.com/MarcAntoineGuislain/QGuard_Exporter (public, source de référence,
+Dépôt : https://github.com/Q-LEAP/QGuard_Exporter (public, source de référence,
 voir décision D6). Workflow : `.github/workflows/poc.yml`.
 
 ### Systèmes
@@ -51,11 +51,11 @@ local : les runners sont loin du serveur de la Bank demo et le premier chargemen
 
 ### Avec GitHub CLI (`gh`)
 ```powershell
-gh run list -R MarcAntoineGuislain/QGuard_Exporter -L 5      # dernières runs
-gh run watch -R MarcAntoineGuislain/QGuard_Exporter          # suivre une run en direct
-gh run view <id> --log-failed -R MarcAntoineGuislain/QGuard_Exporter   # logs des jobs en échec
-gh run rerun <id> --failed -R MarcAntoineGuislain/QGuard_Exporter      # relancer les jobs en échec
-gh workflow run poc.yml -f systems=macos -R MarcAntoineGuislain/QGuard_Exporter   # run manuelle
+gh run list -R Q-LEAP/QGuard_Exporter -L 5      # dernières runs
+gh run watch -R Q-LEAP/QGuard_Exporter          # suivre une run en direct
+gh run view <id> --log-failed -R Q-LEAP/QGuard_Exporter   # logs des jobs en échec
+gh run rerun <id> --failed -R Q-LEAP/QGuard_Exporter      # relancer les jobs en échec
+gh workflow run poc.yml -f systems=macos -R Q-LEAP/QGuard_Exporter   # run manuelle
 ```
 Les logs ne sont disponibles qu'une fois la run terminée, y compris les jobs encore en attente
 d'un runner. L'API publique sans connexion est limitée à 60 requêtes par heure ; connecté, 5 000.
@@ -85,7 +85,7 @@ Désinstallation : arrêter le processus, supprimer le dossier `jenkins-poc`.
 ### Job
 - Nom : `poc-selenium-java`, type **Pipeline**.
 - Définition : **Pipeline script from SCM**, Git,
-  `https://github.com/MarcAntoineGuislain/QGuard_Exporter.git`, branche `*/main`,
+  `https://github.com/Q-LEAP/QGuard_Exporter.git`, branche `*/main`,
   script `Jenkinsfile`. Aucun identifiant : le dépôt est public.
 
 ### Ce que publie un build

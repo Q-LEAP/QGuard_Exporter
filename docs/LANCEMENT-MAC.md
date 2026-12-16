@@ -1,6 +1,6 @@
 # Lancement sur Mac
 
-Dépôt : **https://bitbucket.org/q-guard/qguard-poc-selenium-java**
+Dépôt : **https://github.com/Q-LEAP/QGuard_Exporter** (public)
 
 ## 1. Prérequis (une seule fois)
 
@@ -20,11 +20,11 @@ Ce qu'il n'est **pas** nécessaire d'installer :
 ## 2. Récupérer le projet
 
 ```sh
-git clone https://bitbucket.org/q-guard/qguard-poc-selenium-java.git
-cd qguard-poc-selenium-java
+git clone https://github.com/Q-LEAP/QGuard_Exporter.git
+cd QGuard_Exporter
 ```
 
-Git demande l'identification Bitbucket au premier clone. Il faut un **API token** Bitbucket, pas ton mot de passe : Bitbucket > Personal settings > API tokens, avec au minimum le droit de lecture sur les dépôts. Le nom d'utilisateur à saisir avec le token est indiqué sur la page de création du token. Le trousseau macOS le mémorise ensuite.
+Le dépôt est public : aucun identifiant n'est demandé pour le cloner.
 
 ## 3. Lancer la run
 

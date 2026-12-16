@@ -4,6 +4,16 @@ Format : une entrée par évolution notable, la plus récente en haut. Les ident
 renvoient à l'historique Git (`git show <id>`). Les décisions qui expliquent ces changements sont
 dans [docs/DECISIONS.md](docs/DECISIONS.md).
 
+## 2026-12-16
+
+### Modifié
+- Dépôt transféré dans l'organisation GitHub Q-LEAP : `https://github.com/Q-LEAP/QGuard_Exporter`
+  (l'ancienne adresse `MarcAntoineGuislain/QGuard_Exporter` redirige). URL mises à jour dans
+  `docs/CI.md` (commandes `gh`, job Jenkins).
+- `docs/LANCEMENT-MAC.md` : clone depuis GitHub (public, sans token) au lieu de Bitbucket, conforme à D6.
+- `docs/DECISIONS.md` : D6, transfert fait ; restent les règles sur `main`, les actions autorisées,
+  les secrets d'organisation et le miroir vers Bitbucket.
+
 ## 2026-12-15
 
 ### Ajouté

@@ -60,13 +60,14 @@ n'est pas effacée : elle est marquée « remplacée par » la nouvelle.
   (une minute macOS compte pour 10).
 
 ## D6 – GitHub en source de référence, Bitbucket en sauvegarde
-**Date** : 2026-12-15 · **Statut** : adoptée, mise en œuvre après le transfert dans l'organisation
+**Date** : 2026-12-15 · **Statut** : adoptée, en cours de mise en œuvre
 
 - **Décision** : GitHub est la source de référence (« golden source ») : PR obligatoires et checks
   verts sur `main`. Bitbucket devient une sauvegarde en miroir, sans développement direct.
 - **Pourquoi** : les checks multi-systèmes tournent sur GitHub. Deux dépôts modifiables
   finiraient par diverger.
-- **À faire** : transfert du dépôt dans l'organisation GitHub, règles sur `main` (PR, checks
+- **Fait (2026-12-16)** : dépôt transféré dans l'organisation : `Q-LEAP/QGuard_Exporter`.
+- **À faire** : règles sur `main` (PR, checks
   `ubuntu-latest`, `windows-latest`, `macos-15-intel`, revue), actions autorisées limitées,
   secrets d'organisation, miroir automatique vers Bitbucket.
 
