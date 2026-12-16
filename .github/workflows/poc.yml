@@ -16,6 +16,10 @@ on:
         options: [all, macos, macos-arm64, linux, windows]
   push:
     branches: [main]
+  # Pull requests to main: the 3 jobs are the required checks of the main ruleset
+  # (docs/PROTECTION-MAIN.md). No secret is used, so pull requests from forks run too.
+  pull_request:
+    branches: [main]
 
 jobs:
   run:
@@ -24,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false        # one OS failing does not cancel the others
       matrix:
-        # On push, inputs.systems is empty: same systems as "all".
+        # On push and pull request, inputs.systems is empty: same systems as "all".
         os: ${{ fromJSON(
           (inputs.systems == 'macos' && '["macos-15-intel"]') ||
           (inputs.systems == 'macos-arm64' && '["macos-15"]') ||

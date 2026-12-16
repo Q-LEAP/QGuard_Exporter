@@ -7,6 +7,10 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
 ## 2026-12-16
 
 ### Ajouté
+- `docs/PROTECTION-MAIN.md` : procédure de protection de `main` par un ruleset GitHub, avec
+  vérification et retour arrière. Réglages décidés : PR obligatoire, CI verte sur les 3 systèmes,
+  0 approbation exigée, aucun contournement ; droit d'écriture géré par l'admin. À présenter au PO
+  et au CTO avant application.
 - **Miroir vers Bitbucket** : workflow `.github/workflows/mirror-bitbucket.yml`. Chaque push sur
   `main` est recopié sur Bitbucket, en avance rapide seulement. Secret `BITBUCKET_MIRROR_TOKEN`
   créé le jour même, première copie automatique réussie (procédure dans `docs/CI.md`, section
@@ -20,6 +24,8 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
   connecteur Atlassian.
 
 ### Modifié
+- GitHub Actions : la CI se lance aussi sur les PR vers `main` (prérequis de la protection : ses
+  3 jobs seront les checks exigés).
 - Windows : `run.ps1` est lancé par `powershell -File` dans le workflow GitHub et le
   `Jenkinsfile`. L'appel précédent (`-command`, et l'étape `powershell` de Jenkins) transformait le
   code 2 (tests en échec) en 1 (sanity en échec) : les échecs E2E Windows passaient pour des

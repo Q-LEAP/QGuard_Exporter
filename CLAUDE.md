@@ -105,7 +105,7 @@ Langue : documentation en **français** ; code, commentaires et messages de comm
 
 1. **Organisation GitHub (D6)** : protéger `main` (PR obligatoire, 1 revue, checks
    `ubuntu-latest`, `windows-latest`, `macos-15-intel`) est **à discuter avec le PO et le CTO** ;
-   ne pas le proposer d'office. Limiter les actions autorisées, créer les secrets d'organisation.
+   ne pas le proposer d'office. Procédure prête : `docs/PROTECTION-MAIN.md`. Limiter les actions autorisées, créer les secrets d'organisation.
 2. **Miroir vers Bitbucket** : actif depuis le 2026-12-16 (`mirror-bitbucket.yml`, secret
    `BITBUCKET_MIRROR_TOKEN`). Dépôt Bitbucket privé. Reste à restreindre l'écriture sur la `main` de
    Bitbucket au seul token `github-mirror` (en cours avec l'admin Bitbucket).
