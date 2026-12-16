@@ -7,7 +7,7 @@
 | **Où** | Jenkins **local** (seul un Jenkins du réseau Q-Leap joint DEV et TEST) ; à migrer sur le Jenkins d'équipe |
 | **Fichiers** | `qguard-watch/Jenkinsfile`, `qguard-watch/QGuardWatch.java`, `scripts/run-export.ps1` / `.sh` |
 | **Décision** | D8 (`docs/DECISIONS.md`) |
-| **État au 2026-12-16** | chaîne validée de bout en bout sur DEV (v1.18.6) et TEST (v1.18.5) ; runs des scripts exportés **en échec, attendu** (synchronisation des exports, QG-8043) ; **e-mail non configuré** |
+| **État au 2026-12-16** | job `qguard-version-watch` en place sur le Jenkins local (lu depuis GitHub, planifié à 5 h 00) ; chaîne validée de bout en bout sur DEV (v1.18.6) et TEST (v1.18.5) ; runs des scripts exportés **en échec, attendu** (QG-8043) ; **e-mail non configuré** : voir « Reste à faire » en fin de page |
 
 ---
 
@@ -37,6 +37,20 @@ sur TEST). Ils sont dans les artefacts du build et dans l'état du job, jamais d
 ## Configuration Jenkins (une seule fois)
 
 Rien d'interne n'est écrit dans le dépôt : tout est dans Jenkins.
+
+### En une commande (recommandé)
+1. Copier `qguard-watch/jenkins-setup.example.properties` **hors du dépôt**, dans
+   `$JENKINS_HOME/qguard-watch.properties` (poste local : `%USERPROFILE%\jenkins-poc\home\qguard-watch.properties`,
+   déjà rempli), et le compléter : URL et test case par environnement, compte Q-Guard, destinataires, SMTP.
+2. Lancer `qguard-watch/jenkins-setup.groovy` en admin : **Manage Jenkins** > **Script Console** (coller le
+   fichier), ou
+   `curl -u <utilisateur>:<token API> --data-urlencode "script@qguard-watch/jenkins-setup.groovy" <jenkins>/scriptText`.
+3. Le script affiche ce qu'il a créé ou mis à jour (propriétés, identifiants `qguard-account` et
+   `qguard-smtp`, SMTP, job). Il peut être relancé après chaque changement de valeur.
+4. Nouveau job seulement : le lancer une fois (**Build with Parameters**) pour enregistrer ses paramètres et
+   la planification de 5 h 00.
+
+Le détail de ce que fait le script, pour une configuration à la main :
 
 ### Propriétés globales
 **Manage Jenkins** > **System** > **Global properties** > **Environment variables** :
@@ -131,3 +145,18 @@ doit activer « SMTP AUTH » pour la boîte d'envoi, ou créer une application E
 - Capture d'écran et HTML de la page en cas d'échec du script exporté (comme `BrowserRule` pour le POC).
 - Injection des valeurs masquées (`obfuscated1`…) depuis le trousseau Jenkins, pour que la connexion réussisse.
 - Les 6 autres frameworks, sur le même modèle (point 4 du « Reste à faire »).
+
+---
+
+## Reste à faire (au 2026-12-16 au soir)
+
+| # | Tâche | Qui | Détail |
+|---|---|---|---|
+| 1 | **Vérifier la run de 5 h 00 du 17/12** | Claude, le matin | page du job `qguard-version-watch` : un build vers 5 h 00, `SUCCESS`, « aucune nouvelle version » (sauf déploiement dans la nuit). Sinon : `Get-ScheduledTaskInfo -TaskName 'Jenkins POC'` et `jenkins-poc\jenkins.err.log`. Condition : PC **en veille, branché**, session ouverte |
+| 2 | **SMTP** | Marc-Antoine, puis Claude | choisir la boîte d'envoi Microsoft 365 ; faire activer **SMTP AUTH** pour elle par l'admin Microsoft 365 ; remplir `smtp.host=smtp.office365.com`, `smtp.username`, `smtp.password`, `smtp.from` dans `jenkins-poc\home\qguard-watch.properties` ; puis relancer `jenkins-setup.groovy` et un build `FORCE` pour recevoir le premier rapport. Si SMTP AUTH est refusé : Direct Send ou application Entra ID (Graph), voir « E-mail » plus haut |
+| 3 | **Certificat de TEST** | admin serveurs | servir la chaîne complète (`fullchain`, intermédiaire « GandiCert ») sur les hôtes `*.test.internal` ; DEV est correct. Ensuite, l'option `enableAIAcaIssuers` devient inutile |
+| 4 | **Captures d'échec des scripts exportés** | Claude | capture d'écran et HTML de la page au moment de l'échec, dans le rapport (aujourd'hui : message et trace seulement) |
+| 5 | **Valeurs masquées** | à décider | DEV exporte le mot de passe en `********` : injecter `obfuscated1`, `obfuscated2`… depuis le trousseau Jenkins pour que la connexion réussisse, ou choisir un test case sans valeur masquée |
+| 6 | **Révoquer le token API Jenkins** utilisé par Claude | Marc-Antoine | quand le pilotage par l'API n'est plus utile : http://localhost:8080/me/security |
+| 7 | **Jenkins d'équipe** | plus tard | même job par `jenkins-setup.groovy` ; agent Linux (scripts `.sh`) |
+

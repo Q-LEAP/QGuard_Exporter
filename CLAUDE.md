@@ -125,10 +125,10 @@ Langue : documentation en **français** ; code, commentaires et messages de comm
    un export = un projet Maven autonome, `playwright.config.ts` minimal dans l'export Playwright.
 6. **macOS Apple Silicon** : remettre `macos-15` dans les runs par défaut avant le retrait des
    runners Intel par GitHub (annoncé pour août 2027).
-7. **Veille des versions Q-Guard (D8)** : créer le job `qguard-version-watch` depuis GitHub (script
-   `qguard-watch/Jenkinsfile`), retirer `QGUARD_LOCAL_SOURCE` et le job d'essai ; configurer le SMTP
-   (Microsoft 365) ; faire servir la chaîne de certificats complète sur TEST ; captures d'écran et valeurs
-   masquées pour les scripts exportés.
+7. **Veille des versions Q-Guard (D8)** : job `qguard-version-watch` en place (Jenkins local, depuis GitHub,
+   5 h 00) ; configuration par `qguard-watch/jenkins-setup.groovy` + fichier de valeurs hors dépôt. **Suite :
+   tableau « Reste à faire » de `docs/QGUARD-WATCH.md`** (run de 5 h à vérifier, SMTP, certificat TEST,
+   captures, valeurs masquées). Job d'essai `qguard-version-watch-trial` désactivé, à supprimer.
 
 > **Priorités (décision du 2026-12-16)** : d'abord fiabiliser le pipeline (Jenkins, miroir
 > Bitbucket). Les points 4 et 5 attendent la fin de ces préparatifs. Ne pas modifier les stories

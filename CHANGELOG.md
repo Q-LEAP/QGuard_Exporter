@@ -13,7 +13,9 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
   `qguard-watch/QGuardWatch.java` (JDK seul) et scripts `scripts/run-export.ps1` / `.sh` (mêmes codes de
   sortie que `run.*`). Validé sur le Jenkins local : chaîne complète sur DEV v1.18.6 et TEST v1.18.5, runs des
   scripts exportés en échec comme attendu (QG-8043, mot de passe exporté `********`). E-mail : SMTP à
-  configurer.
+  configurer. Configuration de Jenkins en une commande : `qguard-watch/jenkins-setup.groovy` (propriétés,
+  identifiants, SMTP, job) et modèle de valeurs `qguard-watch/jenkins-setup.example.properties` (la copie
+  remplie reste hors du dépôt). Job `qguard-version-watch` lu depuis GitHub : build n°1 validé.
 - `docs/PROTECTION-MAIN.md` : procédure de protection de `main` par un ruleset GitHub, avec
   vérification et retour arrière. Réglages décidés : PR obligatoire, CI verte sur les 3 systèmes,
   0 approbation exigée, aucun contournement ; droit d'écriture géré par l'admin. À présenter au PO

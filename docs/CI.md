@@ -197,3 +197,4 @@ Copie manuelle depuis un poste (identifiants Bitbucket personnels, même règle 
 | 2026-12-16 | GitHub run n°12 (`e0a2f73`) | macOS Intel ✅, Linux ✅, Windows ✅ | `Browser.fill` (revérifie tout le formulaire) et `run.ps1` lancé par `powershell -File` |
 | 2026-12-16 | Jenkins local, build n°2 (`3e5277e`) | ✅ SUCCESS en 46 s | `Jenkinsfile` : `run.ps1` lancé par `powershell -File` (étape `bat`). Build lancé par l'API |
 | 2026-12-16 | Jenkins local, veille Q-Guard (job d'essai, builds n°1 et 2) | n°1 UNSTABLE (attendu), n°2 SUCCESS | n°1 forcé : version, export, préparation, sanity ✅ sur DEV v1.18.6 et TEST v1.18.5, scripts exportés ❌ (QG-8043, mot de passe `********`), e-mail non envoyé (SMTP). n°2 : « aucune nouvelle version » en 15 s |
+| 2026-12-16 | Jenkins local, `qguard-version-watch` build n°1 (`0cce3c4`) | UNSTABLE (attendu) | job définitif lu depuis GitHub ; même résultat que l'essai ; planification 5 h 00 enregistrée |
