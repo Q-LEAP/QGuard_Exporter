@@ -1,5 +1,6 @@
 package eu.qleap.poc.bank;
 
+import static eu.qleap.poc.Browser.field;
 import static eu.qleap.poc.Browser.testId;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -75,26 +76,29 @@ public class BankAccountCreationE2ETest {
 
         // 1. Sign up
         browser.get(base + "/signup");
-        browser.type(FIRST_NAME, "Poc");
-        browser.type(LAST_NAME, "Selenium");
-        browser.type(SIGNUP_USERNAME, username);
-        browser.type(SIGNUP_PASSWORD, password);
-        browser.type(CONFIRM_PASSWORD, password);
+        browser.fill(
+                field(FIRST_NAME, "Poc"),
+                field(LAST_NAME, "Selenium"),
+                field(SIGNUP_USERNAME, username),
+                field(SIGNUP_PASSWORD, password),
+                field(CONFIRM_PASSWORD, password));
         browser.click(SIGNUP_SUBMIT);
 
         // 2. Sign in (the app redirects to /signin once the user is created)
         browser.urlContains("/signin");
-        browser.type(SIGNIN_USERNAME, username);
-        browser.type(SIGNIN_PASSWORD, password);
+        browser.fill(
+                field(SIGNIN_USERNAME, username),
+                field(SIGNIN_PASSWORD, password));
         browser.click(SIGNIN_SUBMIT);
 
         // 3. Onboarding: welcome step -> bank account step -> finished step
         browser.visible(ONBOARDING_DIALOG);
         browser.click(ONBOARDING_NEXT);
         browser.textContains(ONBOARDING_TITLE, "Create Bank Account");
-        browser.type(BANK_NAME, bankName);
-        browser.type(ROUTING_NUMBER, "123456789");
-        browser.type(ACCOUNT_NUMBER, "987654321");
+        browser.fill(
+                field(BANK_NAME, bankName),
+                field(ROUTING_NUMBER, "123456789"),
+                field(ACCOUNT_NUMBER, "987654321"));
         browser.click(BANK_SUBMIT);
         browser.textContains(ONBOARDING_TITLE, "Finished");
         browser.click(ONBOARDING_NEXT);

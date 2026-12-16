@@ -53,8 +53,10 @@ jobs:
 
       - name: Run (Windows)
         if: runner.os == 'Windows'
-        shell: powershell
-        run: .\scripts\run.ps1
+        # -File, not the default "-command . '{0}'": with -command, Windows PowerShell turns the
+        # script's "exit 2" (tests failed) into 1 (sanity failed).
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run.ps1
 
       - name: Upload reports
         if: always()

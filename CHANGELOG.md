@@ -7,11 +7,19 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
 ## 2026-12-16
 
 ### Ajouté
+- `Browser.fill(...)` : remplit un formulaire entier et vérifie que tous les champs gardent leur
+  valeur avant de continuer. Utilisé pour l'inscription, la connexion et le compte bancaire.
+  Motif : runs GitHub de `ea3d4c0` et `8b0b4ee` en échec sur Windows, « First Name » (et une fois
+  « Last Name ») vidé après la saisie, bouton « Sign up » resté désactivé.
 - `CLAUDE.md` : contexte du projet pour Claude Code (règles, commandes, architecture, reste à
   faire). Aucun chemin local, URL interne ni secret : Jira et Confluence sont consultés par le
   connecteur Atlassian.
 
 ### Modifié
+- Windows : `run.ps1` est lancé par `powershell -File` dans le workflow GitHub et le
+  `Jenkinsfile`. L'appel précédent (`-command`, et l'étape `powershell` de Jenkins) transformait le
+  code 2 (tests en échec) en 1 (sanity en échec) : les échecs E2E Windows passaient pour des
+  problèmes d'environnement (et Jenkins risquait FAILURE au lieu de UNSTABLE).
 - Dépôt transféré dans l'organisation GitHub Q-LEAP : `https://github.com/Q-LEAP/QGuard_Exporter`
   (l'ancienne adresse `MarcAntoineGuislain/QGuard_Exporter` redirige). URL mises à jour dans
   `docs/CI.md` (commandes `gh`, job Jenkins).

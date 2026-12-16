@@ -104,10 +104,51 @@ public final class Browser {
             if (!e.isDisplayed() || !e.isEnabled()) {
                 return false;
             }
-            e.sendKeys(Keys.chord(SELECT_ALL_MODIFIER, "a"), Keys.DELETE);
-            e.sendKeys(value);
-            return Objects.equals(value, e.getDomProperty("value"));
+            replaceValue(e, value);
+            return hasValue(e, value);
         });
+    }
+
+    /** One input of a form and the value it must hold, for {@link #fill(Field...)}. */
+    public record Field(By locator, String value) {
+    }
+
+    public static Field field(By locator, String value) {
+        return new Field(locator, value);
+    }
+
+    /**
+     * Fills a whole form and returns only once every input holds its value.
+     *
+     * A form can be reset by its page after typing has started (seen on slow GitHub Windows
+     * runners: the first inputs of the sign-up form were empty when the button was clicked).
+     * Each pass retypes the inputs that lost their value; the form is considered filled after a
+     * pass that finds every value in place, i.e. values that stayed put for one polling interval.
+     */
+    public void fill(Field... fields) {
+        wait.until(d -> {
+            boolean stable = true;
+            for (Field f : fields) {
+                WebElement e = d.findElement(f.locator());
+                if (!e.isDisplayed() || !e.isEnabled()) {
+                    return false;
+                }
+                if (!hasValue(e, f.value())) {
+                    replaceValue(e, f.value());
+                    stable = false;
+                }
+            }
+            return stable;
+        });
+    }
+
+    private static void replaceValue(WebElement e, String value) {
+        e.sendKeys(Keys.chord(SELECT_ALL_MODIFIER, "a"), Keys.DELETE);
+        e.sendKeys(value);
+    }
+
+    private static boolean hasValue(WebElement e, String value) {
+        return Objects.equals(value, e.getDomProperty("value"));
     }
 
     /** Waits until the element text contains the expected value; returns the text. */

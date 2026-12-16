@@ -112,6 +112,7 @@ Toutes les actions passent par `eu.qleap.poc.Browser`. **Il n'y a aucun `Thread.
 | `get(url)` | attend `document.readyState == complete` |
 | `click(locator)` | attend que l'élément soit affiché et actif, puis clique. Réessaie si un overlay (animation de dialog MUI) intercepte le clic ou si l'élément est re-rendu |
 | `type(locator, valeur)` | vide le champ, saisit, puis **vérifie que la valeur est bien dans le champ**. Ressaisit si l'input React a été re-rendu pendant la frappe |
+| `fill(field(...), ...)` | remplit tout un formulaire, puis revérifie **tous** les champs avant de rendre la main : ressaisit ceux qu'un re-rendu de la page a vidés. Le formulaire est considéré rempli après un passage où toutes les valeurs sont restées en place |
 | `textContains`, `urlContains`, `invisible` | attentes d'état explicites entre les étapes : changement d'écran, étape de l'onboarding, fermeture du dialog |
 
 Ces attentes réessaient toutes les 200 ms, jusqu'à `wait.timeout.seconds`.

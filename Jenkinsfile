@@ -73,5 +73,6 @@ def runPoc() {
     if (isUnix()) {
         return sh(returnStatus: true, script: "sh scripts/run.sh ${headless}")
     }
-    return powershell(returnStatus: true, script: ".\\scripts\\run.ps1 '${headless}'")
+    // -File keeps the script's exit code (2 = tests failed); a direct call can report 1 instead.
+    return bat(returnStatus: true, script: "powershell -NoProfile -ExecutionPolicy Bypass -File scripts\\run.ps1 ${headless}")
 }
