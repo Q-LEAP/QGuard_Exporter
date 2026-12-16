@@ -6,6 +6,11 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## 2026-12-16
 
+### Ajouté
+- `CLAUDE.md` : contexte du projet pour Claude Code (règles, commandes, architecture, reste à
+  faire). Aucun chemin local, URL interne ni secret : Jira et Confluence sont consultés par le
+  connecteur Atlassian.
+
 ### Modifié
 - Dépôt transféré dans l'organisation GitHub Q-LEAP : `https://github.com/Q-LEAP/QGuard_Exporter`
   (l'ancienne adresse `MarcAntoineGuislain/QGuard_Exporter` redirige). URL mises à jour dans
