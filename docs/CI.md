@@ -120,3 +120,5 @@ Désinstallation : arrêter le processus, supprimer le dossier `jenkins-poc`.
 | 2026-12-15 | GitHub run n°4 | macOS Intel ✅, Linux ✅, Windows ❌ puis ✅ | sanity Windows : page de connexion non affichée en 20 s, ponctuel (relance verte). Ajout de la capture en cas d'échec |
 | 2026-12-15 | GitHub run n°6 (`d02223f`) | macOS Intel ✅, Linux ✅, Windows ✅ | actions v7/v6/v7, capture en cas d'échec, attente 30 s : aucun avertissement GitHub. **POC validé sur les 3 systèmes** |
 | 2026-12-15 | GitHub runs n°1 à 7 | macOS Apple Silicon : 7 annulations | aucun runner arm64 attribué ; la run apparaît en échec malgré `continue-on-error`. Apple Silicon passe en lancement manuel |
+| 2026-12-16 | GitHub runs n°10 et 11 (`ea3d4c0`, `8b0b4ee`) | macOS Intel ✅, Linux ✅, Windows ❌ | E2E Windows : formulaire d'inscription vidé après la saisie, bouton « Sign up » désactivé. Code de sortie 1 au lieu de 2 (appel `-command`) |
+| 2026-12-16 | GitHub run n°12 (`e0a2f73`) | macOS Intel ✅, Linux ✅, Windows ✅ | `Browser.fill` (revérifie tout le formulaire) et `run.ps1` lancé par `powershell -File` |
