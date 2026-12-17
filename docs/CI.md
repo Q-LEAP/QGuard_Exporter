@@ -75,10 +75,10 @@ Jenkins LTS sans service Windows, utilisable par un seul poste :
 | Données | `C:\Users\<utilisateur>\jenkins-poc\home` ; journal : `jenkins-poc\jenkins.log` |
 | Plugins | sélection suggérée (Pipeline, Git, JUnit, Credentials Binding, Timestamper, Pipeline Graph View…) + **HTML Publisher** + **PowerShell** |
 
-Démarrage automatique : tâche planifiée Windows **« Jenkins POC »**, à l'ouverture de session et chaque jour
-à 4 h 45 en sortant le PC de veille (pour la veille des versions de 5 h 00, voir
-[QGUARD-WATCH.md](QGUARD-WATCH.md)). Elle lance `jenkins-poc\bin\start-jenkins.ps1`, qui ne fait rien si
-Jenkins tourne déjà.
+Démarrage automatique (depuis le 2026-12-17) : tâche planifiée Windows **« Jenkins POC »**, au démarrage de
+Windows, à l'ouverture de session, à la sortie de veille et chaque jour à 4 h 45 (réveil du PC), **sans session
+ouverte** et sans limite de durée ; Jenkins ne s'arrête qu'avec le PC ou par `jenkins-poc\bin\stop-jenkins.ps1`.
+Détail, vérification et limites : [POSTE-LOCAL.md](POSTE-LOCAL.md).
 
 Lancement à la main (Jenkins tourne tant que le processus est ouvert) :
 ```powershell
@@ -198,3 +198,5 @@ Copie manuelle depuis un poste (identifiants Bitbucket personnels, même règle 
 | 2026-12-16 | Jenkins local, build n°2 (`3e5277e`) | ✅ SUCCESS en 46 s | `Jenkinsfile` : `run.ps1` lancé par `powershell -File` (étape `bat`). Build lancé par l'API |
 | 2026-12-16 | Jenkins local, veille Q-Guard (job d'essai, builds n°1 et 2) | n°1 UNSTABLE (attendu), n°2 SUCCESS | n°1 forcé : version, export, préparation, sanity ✅ sur DEV v1.18.6 et TEST v1.18.5, scripts exportés ❌ (QG-8043, mot de passe `********`), e-mail non envoyé (SMTP). n°2 : « aucune nouvelle version » en 15 s |
 | 2026-12-16 | Jenkins local, `qguard-version-watch` build n°1 (`0cce3c4`) | UNSTABLE (attendu) | job définitif lu depuis GitHub ; même résultat que l'essai ; planification 5 h 00 enregistrée |
+| 2026-12-17 | Jenkins local, `qguard-version-watch` 5 h 00 | — aucun build | PC éteint la veille à 16 h 34 ; Jenkins ne rattrape pas une exécution manquée. Tâche « Jenkins POC » revue (démarrage avec Windows, sans session) |
+| 2026-12-17 | Jenkins local, `qguard-version-watch` build n°2 (`d01eea9`, FORCE) | UNSTABLE (attendu) | premier build avec Jenkins sans session (Chrome headless OK) ; DEV v1.18.6 et TEST v1.18.5 joints par le DNS public ; scripts exportés ❌ (QG-8043, `********`) ; **premier e-mail envoyé et reçu** |

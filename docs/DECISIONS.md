@@ -109,3 +109,21 @@ n'est pas effacée : elle est marquée « remplacée par » la nouvelle.
   au minimum garde visibles les vrais bugs d'export.
 - **Limites** : l'appel d'export n'est pas une API documentée et la gateway doit disparaître (QG-7005) ;
   Jenkins local = poste allumé (tâche planifiée « Jenkins POC », réveil à 4 h 45, sur secteur).
+
+---
+
+## D9 – CI lancée seulement par les changements qui touchent la run
+
+- **Date** : 2026-12-17
+- **Contexte** : chaque push sur `main` lançait la CI sur 3 systèmes, même pour une modification de
+  documentation, ce qui ne peut rien changer au résultat.
+- **Décision** : `poc.yml` ne se déclenche automatiquement (push sur `main`, PR vers `main`) que si le changement
+  touche `src/`, `pom.xml`, `.mvn/`, `mvnw*`, `scripts/`, `config/`, `.gitattributes` ou le workflow lui-même.
+  Documentation (`*.md`, `docs/`) et fichiers propres à Jenkins (`Jenkinsfile`, `qguard-watch/`) ne la lancent
+  plus. Le lancement manuel reste possible à tout moment. Le miroir vers Bitbucket, lui, suit **chaque** push.
+- **Pourquoi** : pas de minutes de CI ni de bruit pour un changement de texte ; la liste est positive (ce qui
+  lance la CI) pour qu'un nouveau dossier de code oublié se voie, et elle se complète dans le workflow.
+- **Limites** : si un nouveau fichier influence la run, l'ajouter à la liste. Avec la protection de `main`
+  (D6, `docs/PROTECTION-MAIN.md`), une PR de documentation seule n'aurait pas les checks exigés et ne pourrait
+  pas être fusionnée : à régler au moment d'appliquer la protection (voir ce document).
+

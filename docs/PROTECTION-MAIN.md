@@ -30,6 +30,12 @@ Le miroir vers Bitbucket et Jenkins continuent de suivre `main` sans changement.
 
 ## Étape 1 – Prérequis : lancer la CI sur les PR
 
+> **Depuis D9 (2026-12-17)**, la CI ne se lance que pour les changements qui touchent la run (filtre `paths`
+> de `poc.yml`). Une PR qui ne modifie que de la documentation n'aurait donc **jamais** les checks exigés et
+> resterait bloquée. Avant d'appliquer la protection, choisir : retirer le filtre `paths` de `pull_request`
+> (la CI tourne sur toutes les PR, pas sur les push de documentation), ou ajouter un job léger qui répond
+> « vert » sous le même nom quand rien ne touche la run.
+
 **Pourquoi** : le workflow `.github/workflows/poc.yml` ne se déclenche aujourd'hui que sur un push
 sur `main` et à la main. Sans déclenchement sur les PR, les checks exigés n'arriveraient jamais et
 **aucune PR ne pourrait être fusionnée**.

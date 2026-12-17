@@ -4,10 +4,10 @@
 |---|---|
 | **But** | à chaque nouvelle version de Q-Guard sur DEV et TEST, vérifier que l'export Selenium Java d'un test case de référence fonctionne toujours, et envoyer un rapport détaillé |
 | **Quand** | chaque jour à **5 h 00** ; rien n'est fait pour un environnement dont la version n'a pas changé |
-| **Où** | Jenkins **local** (seul un Jenkins du réseau Q-Leap joint DEV et TEST) ; à migrer sur le Jenkins d'équipe |
+| **Où** | Jenkins **local** ; DEV et TEST sont joignables par le DNS public, aussi hors du bureau (constaté le 2026-12-17) ; à migrer sur le Jenkins d'équipe |
 | **Fichiers** | `qguard-watch/Jenkinsfile`, `qguard-watch/QGuardWatch.java`, `scripts/run-export.ps1` / `.sh` |
 | **Décision** | D8 (`docs/DECISIONS.md`) |
-| **État au 2026-12-16** | job `qguard-version-watch` en place sur le Jenkins local (lu depuis GitHub, planifié à 5 h 00) ; chaîne validée de bout en bout sur DEV (v1.18.6) et TEST (v1.18.5) ; runs des scripts exportés **en échec, attendu** (QG-8043) ; **e-mail non configuré** : voir « Reste à faire » en fin de page |
+| **État au 2026-12-17** | job `qguard-version-watch` en place sur le Jenkins local (lu depuis GitHub, planifié à 5 h 00), Jenkins toujours démarré ([POSTE-LOCAL.md](POSTE-LOCAL.md)) ; chaîne validée de bout en bout sur DEV (v1.18.6) et TEST (v1.18.5) ; runs des scripts exportés **en échec, attendu** (QG-8043) ; **e-mail configuré**, premier rapport reçu (build n°2) |
 
 ---
 
@@ -93,12 +93,12 @@ type **Username with password**, ID **`qguard-account`**, le compte Q-Guard util
 export brut). Pour refaire une run complète sans `FORCE`, supprimer `version.txt`.
 
 ### Jenkins à 5 h 00 (poste Windows)
-- Tâche planifiée Windows **« Jenkins POC »** : lance `%USERPROFILE%\jenkins-poc\bin\start-jenkins.ps1` à
-  l'ouverture de session et chaque jour à **4 h 45**, en **sortant le PC de veille**. Le script ne fait rien
-  si Jenkins tourne déjà.
-- Conditions : session ouverte (écran verrouillé possible), PC **en veille et branché** (les réveils
-  programmés sont désactivés sur batterie), pas éteint.
-- Vérifier : `Get-ScheduledTaskInfo -TaskName 'Jenkins POC'` (dernier résultat `0`, prochaine exécution).
+- Tâche planifiée Windows **« Jenkins POC »** (revue le 2026-12-17) : Jenkins démarre avec Windows, tourne
+  **sans session ouverte** et ne s'arrête qu'avec le PC ; réveil du PC à **4 h 45**. Détail :
+  [POSTE-LOCAL.md](POSTE-LOCAL.md).
+- Condition : PC **allumé ou en veille, branché**. Un PC **éteint** ne lance rien, et Jenkins ne rattrape
+  pas une exécution manquée (cas du 2026-12-17 : pas de build à 5 h 00).
+- Vérifier : `Get-ScheduledTask -TaskName 'Jenkins POC'` (état `Running`).
 
 ---
 
@@ -134,8 +134,11 @@ QGUARD_USERNAME=... QGUARD_PASSWORD=... java -Dcom.sun.security.enableAIAcaIssue
 | Export HTTP 404 sur `/api/test-cases/exporter` | adresse d'export déplacée (la gateway doit disparaître, QG-7005) | relever le nouvel appel dans le code du front ou l'onglet Réseau, adapter `QGuardWatch.export()` |
 | Run KO sur la première attente après la connexion | mot de passe exporté `********` (valeurs masquées) ou synchronisation (QG-8043) | attendu à ce jour ; voir le message et la console dans le rapport |
 | `EMAIL NOT SENT` / `Connection error sending email` | SMTP non configuré dans Jenkins | voir ci-dessous |
+| Version ou export : délai de connexion dépassé (`HttpConnectTimeoutException`) | le poste force les hôtes `*.internal.q-leap.eu` vers des adresses du réseau du bureau (fichier hosts) et n'est pas au bureau | voir [POSTE-LOCAL.md](POSTE-LOCAL.md) § « Réseau : fichier hosts » |
 
-### E-mail (à configurer)
+### E-mail
+**Configuré le 2026-12-17** (boîte d'envoi Microsoft 365 dédiée, SMTP AUTH activé par l'admin, valeurs dans
+`qguard-watch.properties` appliquées par `jenkins-setup.groovy`). Pour mémoire :
 **Manage Jenkins** > **System** > **Extended E-mail Notification** : serveur SMTP de la messagerie Q-Leap
 (Microsoft 365 : `smtp.office365.com`, port 587, TLS) et un compte autorisé à envoyer, rangé dans les
 identifiants Jenkins. Microsoft 365 limite l'authentification SMTP par mot de passe : selon le tenant, l'admin
@@ -148,15 +151,15 @@ doit activer « SMTP AUTH » pour la boîte d'envoi, ou créer une application E
 
 ---
 
-## Reste à faire (au 2026-12-16 au soir)
+## Reste à faire (au 2026-12-17)
 
 | # | Tâche | Qui | Détail |
 |---|---|---|---|
-| 1 | **Vérifier la run de 5 h 00 du 17/12** | Claude, le matin | page du job `qguard-version-watch` : un build vers 5 h 00, `SUCCESS`, « aucune nouvelle version » (sauf déploiement dans la nuit). Sinon : `Get-ScheduledTaskInfo -TaskName 'Jenkins POC'` et `jenkins-poc\jenkins.err.log`. Condition : PC **en veille, branché**, session ouverte |
-| 2 | **SMTP** | Marc-Antoine, puis Claude | choisir la boîte d'envoi Microsoft 365 ; faire activer **SMTP AUTH** pour elle par l'admin Microsoft 365 ; remplir `smtp.host=smtp.office365.com`, `smtp.username`, `smtp.password`, `smtp.from` dans `jenkins-poc\home\qguard-watch.properties` ; puis relancer `jenkins-setup.groovy` et un build `FORCE` pour recevoir le premier rapport. Si SMTP AUTH est refusé : Direct Send ou application Entra ID (Graph), voir « E-mail » plus haut |
+| 1 | **Vérifier la run de 5 h 00 du 18/12** | Claude, le matin | page du job `qguard-version-watch` : un build vers 5 h 00 (déclenché par le planificateur), `SUCCESS`, « aucune nouvelle version » (sauf déploiement dans la nuit). Sinon : `Get-ScheduledTask -TaskName 'Jenkins POC'`, `jenkins-poc\jenkins.err.log` et les événements de veille / arrêt de Windows. Condition : PC **allumé ou en veille, branché**. Le 17/12 : pas de build, PC éteint (voir [POSTE-LOCAL.md](POSTE-LOCAL.md)) |
+| 2 | ~~SMTP~~ | — | **fait le 2026-12-17** : boîte Microsoft 365 dédiée, SMTP AUTH activé, `jenkins-setup.groovy` relancé, build `FORCE` n°2 UNSTABLE (attendu), rapport reçu |
 | 3 | **Certificat de TEST** | admin serveurs | servir la chaîne complète (`fullchain`, intermédiaire « GandiCert ») sur les hôtes `*.test.internal` ; DEV est correct. Ensuite, l'option `enableAIAcaIssuers` devient inutile |
 | 4 | **Captures d'échec des scripts exportés** | Claude | capture d'écran et HTML de la page au moment de l'échec, dans le rapport (aujourd'hui : message et trace seulement) |
 | 5 | **Valeurs masquées** | à décider | DEV exporte le mot de passe en `********` : injecter `obfuscated1`, `obfuscated2`… depuis le trousseau Jenkins pour que la connexion réussisse, ou choisir un test case sans valeur masquée |
-| 6 | **Révoquer le token API Jenkins** utilisé par Claude | Marc-Antoine | quand le pilotage par l'API n'est plus utile : http://localhost:8080/me/security |
+| 6 | **Révoquer le token API Jenkins** utilisé par Claude | Marc-Antoine | quand le pilotage par l'API n'est plus utile : http://localhost:8080/me/security, puis supprimer `jenkins-poc\claude-api.token` (voir [POSTE-LOCAL.md](POSTE-LOCAL.md)) |
 | 7 | **Jenkins d'équipe** | plus tard | même job par `jenkins-setup.groovy` ; agent Linux (scripts `.sh`) |
 

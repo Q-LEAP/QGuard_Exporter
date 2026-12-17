@@ -26,6 +26,8 @@ Contexte pour Claude Code. À lire en entier avant toute modification.
 | Bitbucket | `q-guard/qguard-poc-selenium-java`, privé, miroir en lecture seule de GitHub (D6) : voir `docs/CI.md` § « Miroir vers Bitbucket » |
 | Jira / Confluence | via le connecteur Atlassian de Claude (projet QG) |
 | Veille des versions Q-Guard | `docs/QGUARD-WATCH.md` ; config (URL, IDs de test case, e-mail) et compte `qguard-account` **dans Jenkins uniquement** |
+| Configuration du poste local (Jenkins toujours démarré, token API pour Claude, fichier hosts, accès à distance, alimentation) | `docs/POSTE-LOCAL.md` : **à consulter avant de chercher un fichier ou un réglage local, et à compléter dès qu'on en crée un** (emplacement et usage, jamais la valeur) |
+| Exports Q-Guard de travail | `..\exports\<date>-tc<id>\`, **hors dépôt** |
 
 ## Commandes
 
@@ -104,8 +106,9 @@ Langue : documentation en **français** ; code, commentaires et messages de comm
 - Le push se fait depuis ce poste avec les identifiants Git de l'utilisateur.
 - **Demander avant tout `git push`**, et ne jamais réécrire l'historique de `main`
   (pas de `push --force`) sans accord explicite.
-- Un push sur `main` lance la CI sur macOS Intel, Linux et Windows : vérifier le résultat avec
-  `gh run watch -R Q-LEAP/QGuard_Exporter`.
+- Un push sur `main` qui touche la run (code, build, scripts, config, workflow : D9) lance la CI sur macOS
+  Intel, Linux et Windows : vérifier le résultat avec `gh run watch -R Q-LEAP/QGuard_Exporter`. Un push de
+  documentation seule ne la lance pas (le miroir Bitbucket, si).
 - Quand la protection de `main` sera en place, passer par une branche et une PR.
 
 ## Reste à faire
@@ -127,8 +130,8 @@ Langue : documentation en **français** ; code, commentaires et messages de comm
    runners Intel par GitHub (annoncé pour août 2027).
 7. **Veille des versions Q-Guard (D8)** : job `qguard-version-watch` en place (Jenkins local, depuis GitHub,
    5 h 00) ; configuration par `qguard-watch/jenkins-setup.groovy` + fichier de valeurs hors dépôt. **Suite :
-   tableau « Reste à faire » de `docs/QGUARD-WATCH.md`** (run de 5 h à vérifier, SMTP, certificat TEST,
-   captures, valeurs masquées). Job d'essai `qguard-version-watch-trial` désactivé, à supprimer.
+   tableau « Reste à faire » de `docs/QGUARD-WATCH.md`** (run de 5 h à vérifier, certificat TEST,
+   captures, valeurs masquées ; SMTP fait le 2026-12-17). Job d'essai `qguard-version-watch-trial` désactivé, à supprimer.
 
 > **Priorités (décision du 2026-12-16)** : d'abord fiabiliser le pipeline (Jenkins, miroir
 > Bitbucket). Les points 4 et 5 attendent la fin de ces préparatifs. Ne pas modifier les stories

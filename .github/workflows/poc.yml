@@ -14,12 +14,35 @@ on:
         type: choice
         default: all
         options: [all, macos, macos-arm64, linux, windows]
+  # Automatic runs only when a change can affect the run (decision D9): code, build, scripts,
+  # configuration, this workflow. Documentation-only changes (*.md, docs/) and the Jenkins-only files
+  # (Jenkinsfile, qguard-watch/) do not start the CI. Manual runs are always possible.
   push:
     branches: [main]
+    paths:
+      - 'src/**'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - 'mvnw.cmd'
+      - 'scripts/**'
+      - 'config/**'
+      - '.gitattributes'
+      - '.github/workflows/poc.yml'
   # Pull requests to main: the 3 jobs are the required checks of the main ruleset
   # (docs/PROTECTION-MAIN.md). No secret is used, so pull requests from forks run too.
   pull_request:
     branches: [main]
+    paths:
+      - 'src/**'
+      - 'pom.xml'
+      - '.mvn/**'
+      - 'mvnw'
+      - 'mvnw.cmd'
+      - 'scripts/**'
+      - 'config/**'
+      - '.gitattributes'
+      - '.github/workflows/poc.yml'
 
 jobs:
   run:

@@ -4,6 +4,30 @@ Format : une entrée par évolution notable, la plus récente en haut. Les ident
 renvoient à l'historique Git (`git show <id>`). Les décisions qui expliquent ces changements sont
 dans [docs/DECISIONS.md](docs/DECISIONS.md).
 
+## 2026-12-17
+
+### Ajouté
+- `docs/POSTE-LOCAL.md` : configuration du poste local, notée à sa création (emplacement, usage, vérification,
+  retour arrière ; jamais de valeur secrète). Jenkins toujours démarré, fichier du token API utilisé par Claude
+  (`jenkins-poc\claude-api.token`), fichier hosts, accès à distance (Chrome Remote Desktop), alimentation,
+  dossier des exports de travail. `CLAUDE.md` y renvoie : à consulter avant de chercher un réglage local.
+- Veille des versions : **e-mail configuré** (boîte Microsoft 365 dédiée, SMTP AUTH). Build `FORCE` n°2
+  UNSTABLE comme attendu, premier rapport reçu.
+
+### Modifié
+- **CI** (D9) : `poc.yml` ne se lance plus automatiquement pour un changement de documentation ou de fichiers
+  propres à Jenkins ; seulement pour le code, le build, les scripts, la config et le workflow. Lancement manuel
+  inchangé, miroir Bitbucket toujours sur chaque push. `docs/PROTECTION-MAIN.md` : conséquence pour les checks
+  exigés, à régler avant d'appliquer la protection.
+- Jenkins local : tâche planifiée « Jenkins POC » réenregistrée (scripts hors dépôt `install-jenkins-task.ps1`,
+  `start-jenkins.ps1`, `stop-jenkins.ps1`) : démarrage avec Windows, à l'ouverture de session, à la sortie de
+  veille et à 4 h 45 ; **sans session ouverte** (S4U), sans limite de durée, relance en cas de plantage ; arrêt
+  seulement avec le PC ou sur demande. Motif : run de 5 h 00 du 17/12 manquée (PC éteint).
+- Poste local : entrées « réseau du bureau » du fichier hosts commentées ; DEV et TEST sont joignables par le
+  DNS public, aussi hors du bureau. `docs/QGUARD-WATCH.md` corrigé (« seul le réseau Q-Leap » était faux) et
+  cas ajouté au dépannage.
+- `docs/QGUARD-WATCH.md`, `docs/CI.md` : état au 2026-12-17, « Reste à faire » mis à jour, historique des runs.
+
 ## 2026-12-16
 
 ### Ajouté
