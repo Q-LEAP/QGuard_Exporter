@@ -18,7 +18,8 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
 - **CI** (D9) : `poc.yml` ne se lance plus automatiquement pour un changement de documentation ou de fichiers
   propres à Jenkins ; seulement pour le code, le build, les scripts, la config et le workflow. Lancement manuel
   inchangé, miroir Bitbucket toujours sur chaque push. `docs/PROTECTION-MAIN.md` : conséquence pour les checks
-  exigés, à régler avant d'appliquer la protection.
+  exigés, à régler avant d'appliquer la protection. Commit `97faaf2` (comme le reste de cette entrée) ; validé par
+  un tir à blanc : ce commit de documentation seule n'a lancé que le miroir.
 - Jenkins local : tâche planifiée « Jenkins POC » réenregistrée (scripts hors dépôt `install-jenkins-task.ps1`,
   `start-jenkins.ps1`, `stop-jenkins.ps1`) : démarrage avec Windows, à l'ouverture de session, à la sortie de
   veille et à 4 h 45 ; **sans session ouverte** (S4U), sans limite de durée, relance en cas de plantage ; arrêt
