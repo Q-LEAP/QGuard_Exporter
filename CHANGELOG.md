@@ -4,6 +4,21 @@ Format : une entrée par évolution notable, la plus récente en haut. Les ident
 renvoient à l'historique Git (`git show <id>`). Les décisions qui expliquent ces changements sont
 dans [docs/DECISIONS.md](docs/DECISIONS.md).
 
+## 2026-12-18
+
+### Ajouté
+- Q-Guard, dossier « DO NOT TOUCH PoC Exporter » sur DEV et TEST : test cases BankApp de référence pour
+  l'export, connexion seule (DEV 1004, TEST 3011) et clone avec vérification d'URL absolue (DEV 1006,
+  TEST 3013) ; 3 runs verts chacun. Compte fictif `poc_exporter` noté dans `docs/POSTE-LOCAL.md`.
+- Test case « setup compte » (DEV 1007, TEST 3014) à lancer seulement si la connexion échoue après un
+  redéploiement ; validé par un clone CHECK (DEV run 1731, TEST run 17892, Passed), supprimé ensuite.
+- Exports des 4 test cases dans les 7 formats, hors dépôt : `..\exports\2026-12-18-poc-exporter\`.
+- Veille des versions (D10) : l'export vise la **version courante** du test case (`details` → UUID → `byUUID`,
+  `QGUARD_<ENV>_TESTCASE` accepte un id de n'importe quelle version ou l'UUID) ; le mot de passe du compte fictif
+  est **injecté** à la place de `********` depuis l'identifiant Jenkins `bankapp-poc-password` (créé par
+  `jenkins-setup.groovy`, clé facultative `bankapp.password`). Test cases de référence : DEV 1004, TEST 3011.
+  Essai sur le job d'essai (build n°3) : export, sanity check et run verts sur DEV et TEST.
+
 ## 2026-12-17
 
 ### Ajouté

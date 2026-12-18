@@ -36,6 +36,15 @@ Limites :
 | Vérifier | `http://localhost:8080/whoAmI/api/json` avec ce fichier : `"authenticated":true` |
 | Révoquer | http://localhost:8080/me/security (supprimer le token), puis supprimer le fichier |
 
+## Compte fictif BankApp du PoC Exporter
+
+| Élément | Détail |
+|---|---|
+| Fichier | `%USERPROFILE%\jenkins-poc\bankapp-poc-exporter-test-account.txt` (créé le 2026-12-18 par l'agent Q-Guard, copié ici depuis un dossier temporaire) |
+| Contenu | identifiant et mot de passe du compte fictif `poc_exporter` créé sur BankApp DEV et TEST (application de démo, pas un vrai compte). La valeur n'est jamais affichée |
+| Usage | test cases Q-Guard du dossier « DO NOT TOUCH PoC Exporter » (DEV 1004 / 1006, TEST 3011 / 3013, step #3) ; injecté dans les scripts exportés par la veille, où le mot de passe sort masqué `********` : copié le 2026-12-18 dans `qguard-watch.properties` (clé `bankapp.password`), d'où `jenkins-setup.groovy` crée l'identifiant Jenkins **`bankapp-poc-password`** (Secret text) |
+| Si BankApp est réinitialisé | (base vidée à chaque redéploiement complet) lancer d'abord la connexion (DEV 1004 / TEST 3011) ; si elle échoue faute de compte, lancer le test case « PoC Exporter - BankApp setup compte » (DEV 1007 / TEST 3014), qui recrée le compte et termine l'onboarding. Le setup a été validé une fois par un clone CHECK (runs 1731 DEV, 17892 TEST), supprimé ensuite |
+
 ## Valeurs de la veille des versions
 
 `%USERPROFILE%\jenkins-poc\home\qguard-watch.properties` : URL et test case par environnement, compte Q-Guard,

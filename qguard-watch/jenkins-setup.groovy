@@ -19,6 +19,8 @@ import com.cloudbees.plugins.credentials.CredentialsScope
 import com.cloudbees.plugins.credentials.SystemCredentialsProvider
 import com.cloudbees.plugins.credentials.domains.Domain
 import com.cloudbees.plugins.credentials.impl.UsernamePasswordCredentialsImpl
+import hudson.util.Secret
+import org.jenkinsci.plugins.plaincredentials.impl.StringCredentialsImpl
 import hudson.slaves.EnvironmentVariablesNodeProperty
 import jenkins.model.Jenkins
 import jenkins.model.JenkinsLocationConfiguration
@@ -65,6 +67,19 @@ def upsert = { String id, String description, String user, String password ->
     report << "credential ${id}: ${existing ? 'updated' : 'created'}"
 }
 upsert('qguard-account', 'Q-Guard account used by the version watch (export)', need('qguard.username'), need('qguard.password'))
+
+// Optional: password of the tested app's test account, injected in place of the masked "********" values of
+// the export (Q-Guard never exports a masked value in clear). Secret text "bankapp-poc-password".
+def appPassword = p.getProperty('bankapp.password')?.trim()
+if (appPassword) {
+    def sid = 'bankapp-poc-password'
+    def existingSecret = CredentialsProvider.lookupCredentialsInItemGroup(StringCredentialsImpl, j, null, null).find { it.id == sid }
+    def secret = new StringCredentialsImpl(CredentialsScope.GLOBAL, sid, 'BankApp test account password (PoC Exporter), injected into exports', Secret.fromString(appPassword))
+    if (existingSecret) { store.updateCredentials(Domain.global(), existingSecret, secret) } else { store.addCredentials(Domain.global(), secret) }
+    report << "credential ${sid}: ${existingSecret ? 'updated' : 'created'}"
+} else {
+    report << 'credential bankapp-poc-password: skipped (bankapp.password empty)'
+}
 
 // ---- SMTP (optional)
 def smtpHost = p.getProperty('smtp.host')?.trim()

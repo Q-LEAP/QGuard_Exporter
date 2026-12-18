@@ -6,8 +6,9 @@
 | **Quand** | chaque jour à **5 h 00** ; rien n'est fait pour un environnement dont la version n'a pas changé |
 | **Où** | Jenkins **local** ; DEV et TEST sont joignables par le DNS public, aussi hors du bureau (constaté le 2026-12-17) ; à migrer sur le Jenkins d'équipe |
 | **Fichiers** | `qguard-watch/Jenkinsfile`, `qguard-watch/QGuardWatch.java`, `scripts/run-export.ps1` / `.sh` |
-| **Décision** | D8 (`docs/DECISIONS.md`) |
+| **Décision** | D8, D10 (`docs/DECISIONS.md`) |
 | **État au 2026-12-17** | job `qguard-version-watch` en place sur le Jenkins local (lu depuis GitHub, planifié à 5 h 00), Jenkins toujours démarré ([POSTE-LOCAL.md](POSTE-LOCAL.md)) ; chaîne validée de bout en bout sur DEV (v1.18.6) et TEST (v1.18.5) ; runs des scripts exportés **en échec, attendu** (QG-8043) ; **e-mail configuré**, premier rapport reçu (build n°2) |
+| **Depuis le 2026-12-18** | test cases de référence = **connexion BankApp** du dossier Q-Guard « DO NOT TOUCH PoC Exporter » (DEV 1004, TEST 3011) ; l'export vise toujours la **version courante** du test case ; le mot de passe du compte fictif est **injecté** à la place de `********` (D10). Essai sur le job d'essai (build n°3) : export, sanity check et run **verts** sur DEV et TEST |
 
 ---
 
@@ -19,8 +20,8 @@ Pour chaque environnement de `QGUARD_ENVS` (par défaut `DEV,TEST`) :
 |---|---|---|
 | 1. Version | lue **sans connexion** dans le front : `index.html` → `main-*.js` → petit fichier JS qui contient `"vX.Y.Z"` (celui affiché en bas du menu latéral). Comparée à la dernière version vue | statut « version illisible », build **FAILURE** |
 | — | version identique et `FORCE` décoché : **arrêt pour cet environnement**, pas d'e-mail | — |
-| 2. Export | connexion `POST /auth/token/authenticate` (compte du trousseau), puis `GET /api/test-cases/exporter?ids=<id>&exportType=SELENIUM_JUNIT` (appel du bouton « Export » du front). Résultat : un zip contenant une classe Java | statut « export en échec » (message HTTP de Q-Guard), build **FAILURE** ; la version n'est pas mémorisée, la run est retentée la nuit suivante |
-| 3. Préparation | la classe est copiée dans `src/test/java` ; **seule modification : Chrome en headless** (listée dans le rapport). Comparaison ligne à ligne avec l'export précédent du **même** environnement | statut « export inexploitable », build **FAILURE** |
+| 2. Export | connexion `POST /auth/token/authenticate` (compte du trousseau) ; **résolution de la version courante** : `GET /api/v1/test-cases/<id>/details` → `testCaseUUID` → `GET /api/v1/test-cases/byUUID/<uuid>` (ligne `RESOLVED` dans `export.log`, remarque dans le rapport si l'id configuré est périmé) ; puis `GET /api/test-cases/exporter?ids=<id courant>&exportType=SELENIUM_JUNIT` (appel du bouton « Export » du front). Résultat : un zip contenant une classe Java | statut « export en échec » (message HTTP de Q-Guard), build **FAILURE** ; la version n'est pas mémorisée, la run est retentée la nuit suivante |
+| 3. Préparation | la classe est copiée dans `src/test/java` ; **modifications, listées dans le rapport** : Chrome en headless, et valeurs masquées `"********"` remplacées par le mot de passe du compte fictif (identifiant Jenkins `bankapp-poc-password`, valeur jamais affichée ; Q-Guard n'exporte jamais une valeur masquée en clair, D10). L'export brut (`export.java`) reste tel quel. Comparaison ligne à ligne avec l'export précédent du **même** environnement | statut « export inexploitable », build **FAILURE** |
 | 4. Sanity check | `SanityTest` contre l'application de l'export (`appUrl`), par `scripts/run-export.*` | statut sanity KO, script exporté non lancé, build **FAILURE** |
 | 5. Run | la classe exportée, par `scripts/run-export.*` | statut run KO, build **UNSTABLE** |
 | 6. Rapport | `out/report.html` : tableau de synthèse, puis par environnement : version précédente → nouvelle, test case, analyse de l'export (lignes, vérifications, attentes, valeurs masquées `********`, XPath absolus, regex mal exportées QG-8050), modifications faites, différences avec l'export précédent, chaque test en échec avec son message, sa trace et la fin de sa console | — |
@@ -59,7 +60,7 @@ Le détail de ce que fait le script, pour une configuration à la main :
 |---|---|---|
 | `QGUARD_ENVS` | `DEV,TEST` | environnements surveillés |
 | `QGUARD_DEV_URL` | `https://<front Q-Guard DEV>` | adresse du front Q-Guard (sans `/` final) |
-| `QGUARD_DEV_TESTCASE` | `<id>` | ID du test case de référence (dernier nombre de l'URL `…/test-case/<id>`) |
+| `QGUARD_DEV_TESTCASE` | `<id>` ou UUID | test case de référence : un id de n'importe quelle version (dernier nombre de l'URL `…/test-case/<id>`) ou son UUID ; la version courante est exportée |
 | `QGUARD_TEST_URL` / `QGUARD_TEST_TESTCASE` | | idem pour TEST |
 | `QGUARD_REPORT_TO` | adresse(s) e-mail | destinataires du rapport |
 | `QGUARD_LOCAL_SOURCE` | dossier local | **job d'essai uniquement** ; à supprimer pour le job définitif |
@@ -71,6 +72,9 @@ et le nom dans `QGUARD_ENVS`.
 **Manage Jenkins** > **Credentials** > **System** > **Global** > **Add Credentials** :
 type **Username with password**, ID **`qguard-account`**, le compte Q-Guard utilisé pour l'export
 (il doit exister sur chaque environnement surveillé et voir le test case de référence).
+Facultatif : type **Secret text**, ID **`bankapp-poc-password`**, le mot de passe du compte fictif de l'application
+testée, injecté dans l'export (clé `bankapp.password` du fichier de valeurs ; sans lui, les valeurs masquées
+restent `********` et la connexion du script exporté échoue).
 
 ### Job
 - Nom : `qguard-version-watch`, type **Pipeline**.
@@ -129,10 +133,10 @@ QGUARD_USERNAME=... QGUARD_PASSWORD=... java -Dcom.sun.security.enableAIAcaIssue
 | `PKIX path building failed` | le serveur n'envoie pas son certificat intermédiaire (TEST, constaté le 2026-12-16 : « GandiCert » manquant) | contourné par `-Dcom.sun.security.enableAIAcaIssuers=true` (le certificat reste vérifié) ; correction durable : servir la chaîne complète (`fullchain`) dans nginx |
 | « version illisible » | le front a changé sa façon d'embarquer la version | adapter `QGuardWatch.version()` ; idéalement, demander aux développeurs une adresse officielle de version |
 | Export HTTP 401 | compte `qguard-account` invalide sur cet environnement | corriger l'identifiant Jenkins |
-| Export HTTP 404 `TEST_CASE_NOT_FOUND` | ID de test case absent (base réinitialisée ?) | corriger `QGUARD_<ENV>_TESTCASE` |
+| Export HTTP 404 `TEST_CASE_NOT_FOUND` / `HTTP 404 on /api/v1/test-cases/…` | test case supprimé (toutes ses versions) ou base Q-Guard réinitialisée | corriger `QGUARD_<ENV>_TESTCASE` |
 | Export HTTP 500 | bug d'export, par exemple commande de calcul (QG-8042) | le rapport contient le message de Q-Guard |
 | Export HTTP 404 sur `/api/test-cases/exporter` | adresse d'export déplacée (la gateway doit disparaître, QG-7005) | relever le nouvel appel dans le code du front ou l'onglet Réseau, adapter `QGuardWatch.export()` |
-| Run KO sur la première attente après la connexion | mot de passe exporté `********` (valeurs masquées) ou synchronisation (QG-8043) | attendu à ce jour ; voir le message et la console dans le rapport |
+| Run KO sur la première attente après la connexion | identifiant `bankapp-poc-password` absent (valeurs restées `********`), compte fictif disparu (base BankApp vidée par un redéploiement complet) ou synchronisation (QG-8043) | vérifier la ligne « patches » du rapport ; si le compte a disparu, lancer dans Q-Guard le test case « PoC Exporter - BankApp setup compte » (DEV 1007, TEST 3014), voir [POSTE-LOCAL.md](POSTE-LOCAL.md) |
 | `EMAIL NOT SENT` / `Connection error sending email` | SMTP non configuré dans Jenkins | voir ci-dessous |
 | Version ou export : délai de connexion dépassé (`HttpConnectTimeoutException`) | le poste force les hôtes `*.internal.q-leap.eu` vers des adresses du réseau du bureau (fichier hosts) et n'est pas au bureau | voir [POSTE-LOCAL.md](POSTE-LOCAL.md) § « Réseau : fichier hosts » |
 
@@ -146,7 +150,8 @@ doit activer « SMTP AUTH » pour la boîte d'envoi, ou créer une application E
 
 ### À venir
 - Capture d'écran et HTML de la page en cas d'échec du script exporté (comme `BrowserRule` pour le POC).
-- Injection des valeurs masquées (`obfuscated1`…) depuis le trousseau Jenkins, pour que la connexion réussisse.
+- Enchaînement automatique « connexion, puis setup du compte si elle échoue » (exécution Q-Guard par l'API, à étudier).
+- Injection du mot de passe pour les 6 autres formats (Robot : `--variable obfuscated_1:…`).
 - Les 6 autres frameworks, sur le même modèle (point 4 du « Reste à faire »).
 
 ---
@@ -159,7 +164,7 @@ doit activer « SMTP AUTH » pour la boîte d'envoi, ou créer une application E
 | 2 | ~~SMTP~~ | — | **fait le 2026-12-17** : boîte Microsoft 365 dédiée, SMTP AUTH activé, `jenkins-setup.groovy` relancé, build `FORCE` n°2 UNSTABLE (attendu), rapport reçu |
 | 3 | **Certificat de TEST** | admin serveurs | servir la chaîne complète (`fullchain`, intermédiaire « GandiCert ») sur les hôtes `*.test.internal` ; DEV est correct. Ensuite, l'option `enableAIAcaIssuers` devient inutile |
 | 4 | **Captures d'échec des scripts exportés** | Claude | capture d'écran et HTML de la page au moment de l'échec, dans le rapport (aujourd'hui : message et trace seulement) |
-| 5 | **Valeurs masquées** | à décider | DEV exporte le mot de passe en `********` : injecter `obfuscated1`, `obfuscated2`… depuis le trousseau Jenkins pour que la connexion réussisse, ou choisir un test case sans valeur masquée |
+| 5 | ~~Valeurs masquées~~ | — | **fait le 2026-12-18** (D10) : injection depuis l'identifiant `bankapp-poc-password` ; ids fixes remplacés par la résolution de la version courante |
 | 6 | **Révoquer le token API Jenkins** utilisé par Claude | Marc-Antoine | quand le pilotage par l'API n'est plus utile : http://localhost:8080/me/security, puis supprimer `jenkins-poc\claude-api.token` (voir [POSTE-LOCAL.md](POSTE-LOCAL.md)) |
 | 7 | **Jenkins d'équipe** | plus tard | même job par `jenkins-setup.groovy` ; agent Linux (scripts `.sh`) |
 

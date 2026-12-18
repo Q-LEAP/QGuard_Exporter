@@ -10,10 +10,13 @@
 // Nothing internal is written here. Configuration, in Manage Jenkins > System > Global properties:
 //   QGUARD_ENVS            environments to watch, e.g. "DEV,TEST"
 //   QGUARD_<ENV>_URL       Q-Guard front URL of the environment
-//   QGUARD_<ENV>_TESTCASE  id of the reference test case on that environment (DEV and TEST differ)
+//   QGUARD_<ENV>_TESTCASE  id (any version) or UUID of the reference test case on that environment (DEV and
+//                          TEST differ); the current version is exported
 //   QGUARD_REPORT_TO       recipients of the report
 //   QGUARD_LOCAL_SOURCE    trial job only: local folder to copy instead of the SCM checkout
-// Credentials: "qguard-account" (Username with password), the Q-Guard account used for the export.
+// Credentials: "qguard-account" (Username with password), the Q-Guard account used for the export;
+//              "bankapp-poc-password" (Secret text, optional), the password of the tested app's test account,
+//              injected in place of the masked "********" values of the export.
 // State (last version and last export per environment): $JENKINS_HOME/qguard-watch-state/<ENV>/
 
 pipeline {
@@ -156,10 +159,33 @@ def watchEnvironment(String e) {
             return
         }
         st.export = 'OK'
+        // The export targets the current version of the test case (QGuardWatch resolves it from the id or UUID).
+        def resolved = readFile("${out}/export.log").readLines().find { it.startsWith('RESOLVED ') }
+        if (resolved) {
+            def current = resolved.split(' ')[3]
+            if (current != st.testcase) {
+                st.note += " ; test case ${st.testcase} remplacé par sa version courante ${current} (mettre à jour QGUARD_${e}_TESTCASE)"
+                st.testcase = current
+            }
+        }
 
         // 3. prepare + compare with the previous export of this environment
+        //    The test account password is injected from the optional credential "bankapp-poc-password":
+        //    Q-Guard never exports a masked value in clear.
         removeExportedSources()
-        if (qgw("prepare ${out}/export.zip src/test/java ${out}/prepare.properties ${params.HEADLESS ? '--headless' : ''}", "${out}/prepare.log") != 0) {
+        def prepareArgs = "prepare ${out}/export.zip src/test/java ${out}/prepare.properties ${params.HEADLESS ? '--headless' : ''}"
+        def prc
+        try {
+            withCredentials([string(credentialsId: 'bankapp-poc-password', variable: 'BANKAPP_PASSWORD')]) {
+                prc = qgw(prepareArgs, "${out}/prepare.log")
+            }
+        } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException abort) {
+            throw abort
+        } catch (err) {
+            echo "Credential bankapp-poc-password not available (${err}): masked values kept as exported"
+            prc = qgw(prepareArgs, "${out}/prepare.log")
+        }
+        if (prc != 0) {
             st.export = 'échec'
             st.error = "Export inexploitable.\n" + logTail("${out}/prepare.log")
             writeStatus(e, st)

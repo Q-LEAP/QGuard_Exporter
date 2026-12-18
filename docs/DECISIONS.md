@@ -127,3 +127,19 @@ n'est pas effacée : elle est marquée « remplacée par » la nouvelle.
   (D6, `docs/PROTECTION-MAIN.md`), une PR de documentation seule n'aurait pas les checks exigés et ne pourrait
   pas être fusionnée : à régler au moment d'appliquer la protection (voir ce document).
 
+## D10 – Mot de passe du compte fictif injecté après l'export, version courante du test case
+
+- **Date** : 2026-12-18
+- **Contexte** : Q-Guard n'exporte **jamais** une valeur masquée en clair, même fournie par un jeu de données
+  (confirmé par Marc-Antoine) : le script exporté contient `obfuscated1 = "********"` et sa connexion échoue.
+  Par ailleurs, chaque modification d'un test case (ou d'un page object / d'une action qu'il utilise) crée une
+  version avec un **nouvel id**, et l'ancien id exporte l'ancien contenu.
+- **Décision** : la préparation remplace les valeurs masquées par le mot de passe du compte fictif BankApp
+  `poc_exporter`, lu dans l'identifiant Jenkins `bankapp-poc-password` (Secret text), jamais dans le dépôt
+  (D4, même si l'application est une démo publique). La modification est listée dans le rapport, l'export brut
+  est conservé. L'export résout d'abord la version courante (`details` → UUID → `byUUID`). Les test cases de
+  référence sont ceux du dossier Q-Guard « DO NOT TOUCH PoC Exporter » (connexion seule, DEV 1004, TEST 3011).
+- **Pourquoi** : un PoC ne doit montrer **aucun faux échec** ; un mot de passe masqué ou un id périmé en
+  produiraient à coup sûr.
+- **Limites** : un seul mot de passe pour toutes les valeurs masquées d'un test case. Après un redéploiement
+  complet, la base BankApp est vidée : relancer le test case de setup du compte (DEV 1007, TEST 3014).

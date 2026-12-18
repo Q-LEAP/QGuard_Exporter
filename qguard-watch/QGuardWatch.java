@@ -40,9 +40,11 @@ import org.w3c.dom.NodeList;
  *
  * Commands:
  *   version <frontUrl>                                   prints the version, e.g. v1.18.6
- *   export  <frontUrl> <testCaseId> <outZip> [type]      type defaults to SELENIUM_JUNIT;
+ *   export  <frontUrl> <testCaseId|UUID> <outZip> [type] type defaults to SELENIUM_JUNIT; exports the current
+ *                                                        version (any id of the test case or its UUID works);
  *                                                        account from QGUARD_USERNAME / QGUARD_PASSWORD
- *   prepare <zip> <testSourceDir> <infoFile> [--headless]   also writes export.java (raw) next to infoFile
+ *   prepare <zip> <testSourceDir> <infoFile> [--headless]   also writes export.java (raw) next to infoFile;
+ *                                                        injects BANKAPP_PASSWORD into masked values if set
  *   diff    <previousFile> <newFile> <outFile>           exit 0 = identical, 3 = different
  *   report  <outDir> <reportHtml>
  *
@@ -124,6 +126,13 @@ public class QGuardWatch {
         }
         String token = find(login.body(), "\"id_token\"\\s*:\\s*\"([^\"]+)\"", "id_token in the login response");
 
+        // Each edit of a test case (or of a page object / action it uses) creates a new version with a new
+        // id; the old id still exports the old content. Resolve the current version first.
+        String currentId = currentVersion(front, token, testCaseId);
+        System.out.println("RESOLVED " + testCaseId + " -> " + currentId
+                + (currentId.equals(testCaseId) ? "" : " (newer version than the configured id)"));
+        testCaseId = currentId;
+
         String query = "ids=" + enc(testCaseId) + "&exportType=" + enc(type);
         HttpResponse<byte[]> export = HTTP.send(HttpRequest.newBuilder(URI.create(front + "/api/test-cases/exporter?" + query))
                 .timeout(Duration.ofSeconds(120))
@@ -137,6 +146,32 @@ public class QGuardWatch {
         Files.write(outZip, export.body());
         System.out.println("EXPORT test case " + testCaseId + " type=" + type + " bytes=" + export.body().length
                 + " file=" + export.headers().firstValue("Content-Disposition").orElse("?"));
+    }
+
+    /**
+     * Id of the current version of a test case, from any of its ids or from its UUID (stable across versions):
+     * GET /api/v1/test-cases/{id}/details gives testCaseUUID, GET /api/v1/test-cases/byUUID/{uuid} gives the
+     * current version (this is what the "not the latest version" banner of the front end uses).
+     */
+    static String currentVersion(String front, String token, String idOrUuid) throws IOException, InterruptedException {
+        String uuid = idOrUuid;
+        if (idOrUuid.matches("\\d+")) {
+            String details = getJson(front + "/api/v1/test-cases/" + enc(idOrUuid) + "/details", token);
+            uuid = find(details, "\"testCaseUUID\"\\s*:\\s*\"([^\"]+)\"", "testCaseUUID of test case " + idOrUuid);
+        }
+        String current = getJson(front + "/api/v1/test-cases/byUUID/" + enc(uuid), token);
+        return find(current, "^\\s*\\{\\s*\"id\"\\s*:\\s*(\\d+)", "id of the current version (UUID " + uuid + ")");
+    }
+
+    static String getJson(String url, String token) throws IOException, InterruptedException {
+        HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(30))
+                .header("Authorization", "Bearer " + token)
+                .GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (r.statusCode() != 200) {
+            throw new IllegalStateException("HTTP " + r.statusCode() + " on " + url.replaceAll("^https?://[^/]+", ""));
+        }
+        return r.body();
     }
 
     // ---------------------------------------------------------------- prepare
@@ -175,6 +210,15 @@ public class QGuardWatch {
                     code = code.replace("new ChromeDriver()",
                             "new ChromeDriver(new org.openqa.selenium.chrome.ChromeOptions().addArguments(\"--headless=new\", \"--window-size=1400,1000\"))");
                     patches.add("new ChromeDriver() -> headless ChromeOptions (run without a desktop)");
+                }
+                // Q-Guard never exports an obfuscated (password) value in clear, by design. Inject the test
+                // account's password from the environment (Jenkins credential), never stored in the repository.
+                String password = System.getenv("BANKAPP_PASSWORD");
+                Matcher masked = Pattern.compile("(obfuscated\\d*\\s*=\\s*)\"\\*+\"").matcher(code);
+                if (password != null && !password.isEmpty() && masked.find()) {
+                    int n = count(code, "obfuscated\\d*\\s*=\\s*\"\\*+\"");
+                    code = masked.replaceAll(m -> Matcher.quoteReplacement(m.group(1) + json(password)));
+                    patches.add("obfuscated value(s) \"********\" (" + n + ") -> test account password from the Jenkins credential (value not shown)");
                 }
                 Files.createDirectories(testSourceDir);
                 Files.writeString(testSourceDir.resolve(name), code);
