@@ -11,7 +11,7 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
   l'API (`POST /api/v1/test-cases/commands/playwright`, suivi `PENDING` / `RUNNING` / `PASSED` / `FAILED`) ; si
   elle échoue, le test case de setup recrée le compte (`QGUARD_<ENV>_SETUP_TESTCASE`, DEV 1007, TEST 3014), puis
   la connexion est rejouée. Colonne « Compte de test » dans le rapport. Essai : job d'essai build n°4, tout vert
-  sur DEV et TEST ; chemin d'échec vérifié sur une copie jetable.
+  sur DEV et TEST ; chemin d'échec vérifié sur une copie jetable (`9c01569`).
 - Q-Guard, dossier « DO NOT TOUCH PoC Exporter » sur DEV et TEST : test cases BankApp de référence pour
   l'export, connexion seule (DEV 1004, TEST 3011) et clone avec vérification d'URL absolue (DEV 1006,
   TEST 3013) ; 3 runs verts chacun. Compte fictif `poc_exporter` noté dans `docs/POSTE-LOCAL.md`.
