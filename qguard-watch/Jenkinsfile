@@ -12,6 +12,8 @@
 //   QGUARD_<ENV>_URL       Q-Guard front URL of the environment
 //   QGUARD_<ENV>_TESTCASE  id (any version) or UUID of the reference test case on that environment (DEV and
 //                          TEST differ); the current version is exported
+//   QGUARD_<ENV>_SETUP_TESTCASE  optional: test case that recreates the tested app's test account; the login
+//                          (reference) test case is first run in Q-Guard, and the setup only if it fails
 //   QGUARD_REPORT_TO       recipients of the report
 //   QGUARD_LOCAL_SOURCE    trial job only: local folder to copy instead of the SCM checkout
 // Credentials: "qguard-account" (Username with password), the Q-Guard account used for the export;
@@ -145,6 +147,26 @@ def watchEnvironment(String e) {
         }
         st.note = (st.version == st['version.previous']) ? 'run forcée, version inchangée' : 'nouvelle version'
         st.ran = true
+
+        // 1b. test account of the tested app (its database is wiped at every full redeploy): run the login test
+        //     case in Q-Guard; if it fails, run the setup test case, then the login again. Optional:
+        //     QGUARD_<ENV>_SETUP_TESTCASE. Without a working account the exported script cannot pass.
+        def setupTc = env."QGUARD_${e}_SETUP_TESTCASE"
+        if (setupTc) {
+            def arc
+            withCredentials([usernamePassword(credentialsId: 'qguard-account', usernameVariable: 'QGUARD_USERNAME', passwordVariable: 'QGUARD_PASSWORD')]) {
+                arc = qgw("account ${url} ${st.testcase} ${setupTc} ${out}/account.properties", "${out}/account.log")
+            }
+            st.account = fileExists("${out}/account.properties") ? (readProps("${out}/account.properties").account ?: 'KO') : 'KO'
+            if (arc != 0) {
+                st.error = "Compte de test indisponible : la connexion échoue dans Q-Guard, même après le setup du compte " +
+                        "(test case ${setupTc}). Export et script exporté non lancés.\n" + logTail("${out}/account.log")
+                st.export = 'non lancé'
+                writeStatus(e, st)
+                st.severity = 2
+                return
+            }
+        }
 
         // 2. export
         def rc

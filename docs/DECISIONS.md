@@ -141,5 +141,10 @@ n'est pas effacée : elle est marquée « remplacée par » la nouvelle.
   référence sont ceux du dossier Q-Guard « DO NOT TOUCH PoC Exporter » (connexion seule, DEV 1004, TEST 3011).
 - **Pourquoi** : un PoC ne doit montrer **aucun faux échec** ; un mot de passe masqué ou un id périmé en
   produiraient à coup sûr.
-- **Limites** : un seul mot de passe pour toutes les valeurs masquées d'un test case. Après un redéploiement
-  complet, la base BankApp est vidée : relancer le test case de setup du compte (DEV 1007, TEST 3014).
+- **Compte de test** : la base BankApp est vidée à chaque redéploiement complet. Avant l'export, la veille exécute
+  la connexion **dans Q-Guard** par l'API ; si elle échoue, elle exécute le test case de setup du compte
+  (DEV 1007, TEST 3014), puis la connexion à nouveau. Sans compte, le script exporté n'est pas lancé et le rapport
+  le dit (« compte de test indisponible ») au lieu d'un échec du script exporté.
+- **Limites** : un seul mot de passe pour toutes les valeurs masquées d'un test case. Si la connexion échoue pour
+  une autre raison que le compte, le setup échoue aussi (compte déjà existant) : le rapport montre les deux
+  résultats.

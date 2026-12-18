@@ -45,6 +45,10 @@ import org.w3c.dom.NodeList;
  *                                                        account from QGUARD_USERNAME / QGUARD_PASSWORD
  *   prepare <zip> <testSourceDir> <infoFile> [--headless]   also writes export.java (raw) next to infoFile;
  *                                                        injects BANKAPP_PASSWORD into masked values if set
+ *   account <frontUrl> <loginTestCase> <setupTestCase> <infoFile>
+ *                                                        runs the login test case in Q-Guard; if it fails,
+ *                                                        runs the setup test case then the login again;
+ *                                                        exit 0 = login passes, 4 = still failing
  *   diff    <previousFile> <newFile> <outFile>           exit 0 = identical, 3 = different
  *   report  <outDir> <reportHtml>
  *
@@ -75,6 +79,10 @@ public class QGuardWatch {
                 need(args, 4);
                 boolean headless = args.length > 4 && "--headless".equals(args[4]);
                 prepare(Paths.get(args[1]), Paths.get(args[2]), Paths.get(args[3]), headless);
+            }
+            case "account" -> {
+                need(args, 5);
+                System.exit(account(trimSlash(args[1]), args[2], args[3], Paths.get(args[4])));
             }
             case "diff" -> {
                 need(args, 4);
@@ -114,6 +122,19 @@ public class QGuardWatch {
     // ---------------------------------------------------------------- export
 
     static void export(String front, String testCaseId, Path outZip, String type) throws IOException, InterruptedException {
+        String token = login(front);
+
+        // Each edit of a test case (or of a page object / action it uses) creates a new version with a new
+        // id; the old id still exports the old content. Resolve the current version first.
+        String currentId = currentVersion(front, token, testCaseId);
+        System.out.println("RESOLVED " + testCaseId + " -> " + currentId
+                + (currentId.equals(testCaseId) ? "" : " (newer version than the configured id)"));
+        testCaseId = currentId;
+        exportCurrent(front, token, testCaseId, outZip, type);
+    }
+
+    /** Q-Guard login with QGUARD_USERNAME / QGUARD_PASSWORD; returns the bearer token. */
+    static String login(String front) throws IOException, InterruptedException {
         String user = env("QGUARD_USERNAME");
         String password = env("QGUARD_PASSWORD");
         String body = "{\"username\":" + json(user) + ",\"password\":" + json(password) + ",\"rememberMe\":false}";
@@ -124,15 +145,10 @@ public class QGuardWatch {
         if (login.statusCode() != 200) {
             throw new IllegalStateException("Login failed: HTTP " + login.statusCode());
         }
-        String token = find(login.body(), "\"id_token\"\\s*:\\s*\"([^\"]+)\"", "id_token in the login response");
+        return find(login.body(), "\"id_token\"\\s*:\\s*\"([^\"]+)\"", "id_token in the login response");
+    }
 
-        // Each edit of a test case (or of a page object / action it uses) creates a new version with a new
-        // id; the old id still exports the old content. Resolve the current version first.
-        String currentId = currentVersion(front, token, testCaseId);
-        System.out.println("RESOLVED " + testCaseId + " -> " + currentId
-                + (currentId.equals(testCaseId) ? "" : " (newer version than the configured id)"));
-        testCaseId = currentId;
-
+    static void exportCurrent(String front, String token, String testCaseId, Path outZip, String type) throws IOException, InterruptedException {
         String query = "ids=" + enc(testCaseId) + "&exportType=" + enc(type);
         HttpResponse<byte[]> export = HTTP.send(HttpRequest.newBuilder(URI.create(front + "/api/test-cases/exporter?" + query))
                 .timeout(Duration.ofSeconds(120))
@@ -172,6 +188,104 @@ public class QGuardWatch {
             throw new IllegalStateException("HTTP " + r.statusCode() + " on " + url.replaceAll("^https?://[^/]+", ""));
         }
         return r.body();
+    }
+
+    // ---------------------------------------------------------------- account
+
+    /**
+     * Makes sure the tested app's test account exists before the exported script runs (the app's database
+     * is wiped at every full redeploy): runs the login test case in Q-Guard; if it fails, runs the setup
+     * test case (which creates the account) and the login again. Same environment as the export: the
+     * application's default environment. Returns 0 when the login passes, 4 otherwise.
+     */
+    static int account(String front, String loginTc, String setupTc, Path infoFile) throws IOException, InterruptedException {
+        String token = login(front);
+        String loginId = currentVersion(front, token, loginTc);
+        String setupId = currentVersion(front, token, setupTc);
+        String envId = defaultEnvironment(front, token, loginId);
+        Properties info = new Properties();
+        info.setProperty("login.testcase", loginId);
+        info.setProperty("setup.testcase", setupId);
+        String first = execute(front, token, loginId, envId);
+        info.setProperty("login", first);
+        int rc;
+        if (first.startsWith("PASSED")) {
+            info.setProperty("account", "OK");
+            rc = 0;
+        } else {
+            info.setProperty("setup", execute(front, token, setupId, envId));
+            String again = execute(front, token, loginId, envId);
+            info.setProperty("login.after.setup", again);
+            rc = again.startsWith("PASSED") ? 0 : 4;
+            info.setProperty("account", rc == 0 ? "recréé" : "KO");
+        }
+        store(info, infoFile);
+        System.out.println("ACCOUNT " + info.getProperty("account"));
+        return rc;
+    }
+
+    /** Id of the application's default environment (the recording one, also the export's appUrl). */
+    static String defaultEnvironment(String front, String token, String testCaseId) throws IOException, InterruptedException {
+        String details = getJson(front + "/api/v1/test-cases/" + enc(testCaseId) + "/details", token);
+        String appId = find(details, "\"applicationId\"\\s*:\\s*(\\d+)", "applicationId of test case " + testCaseId);
+        String envs = getJson(front + "/api/test-run-environment/application/" + appId, token);
+        String def = find(envs, "(\\{[^{}]*\"defaultEnvironment\"\\s*:\\s*true[^{}]*\\})", "default environment of application " + appId);
+        return find(def, "\"id\"\\s*:\\s*(\\d+)", "id of the default environment");
+    }
+
+    /**
+     * Runs one test case in Q-Guard (like the Execute button) and waits for its result: statuses PENDING and
+     * RUNNING, then PASSED or FAILED. Returns e.g. "PASSED (execution 1732, 4.9 s)" or "FAILED (…): reason".
+     */
+    static String execute(String front, String token, String testCaseId, String envId) throws IOException, InterruptedException {
+        String before = lastExecutionId(front, token, testCaseId);
+        String body = "{\"testCaseIds\":[" + testCaseId + "],\"environmentId\":" + envId
+                + ",\"browser\":{\"name\":\"chromium\",\"viewportWidth\":1400,\"viewportHeight\":1000,\"recordVideo\":false}}";
+        HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(front + "/api/v1/test-cases/commands/playwright"))
+                .timeout(Duration.ofSeconds(30))
+                .header("Authorization", "Bearer " + token)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+        if (r.statusCode() / 100 != 2) {
+            throw new IllegalStateException("Execution of test case " + testCaseId + " refused: HTTP " + r.statusCode());
+        }
+        System.out.println("EXECUTE test case " + testCaseId + " on environment " + envId);
+        long deadline = System.currentTimeMillis() + Duration.ofMinutes(10).toMillis();
+        String status = "PENDING";
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(5000);
+            HttpResponse<String> last = lastExecution(front, token, testCaseId);
+            if (last.statusCode() != 200) {
+                continue;
+            }
+            String id = find0(last.body(), "^\\s*\\{\\s*\"id\"\\s*:\\s*(\\d+)", "");
+            if (id.isEmpty() || id.equals(before)) {
+                continue;   // the new execution is not registered yet
+            }
+            status = find0(last.body(), "\"status\"\\s*:\\s*\"([A-Z_]+)\"", "?");
+            if ("PASSED".equals(status) || "FAILED".equals(status)) {
+                String duration = find0(last.body(), "\"duration\"\\s*:\\s*(\\d+)", "");
+                String reason = find0(last.body(), "\"failedReason\"\\s*:\\s*\"([^\"]*)\"", "");
+                String result = status + " (execution " + id + (duration.isEmpty() ? "" : ", " + Long.parseLong(duration) / 100 / 10.0 + " s") + ")"
+                        + (reason.isEmpty() ? "" : ": " + reason);
+                System.out.println("RESULT test case " + testCaseId + " " + result);
+                return result;
+            }
+        }
+        System.out.println("RESULT test case " + testCaseId + " TIMEOUT, last status " + status);
+        return "TIMEOUT (10 min, last status " + status + ")";
+    }
+
+    static String lastExecutionId(String front, String token, String testCaseId) throws IOException, InterruptedException {
+        HttpResponse<String> last = lastExecution(front, token, testCaseId);
+        return last.statusCode() == 200 ? find0(last.body(), "^\\s*\\{\\s*\"id\"\\s*:\\s*(\\d+)", "") : "";
+    }
+
+    static HttpResponse<String> lastExecution(String front, String token, String testCaseId) throws IOException, InterruptedException {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(front + "/api/testExecution/last/testcase/" + enc(testCaseId)))
+                .timeout(Duration.ofSeconds(30))
+                .header("Authorization", "Bearer " + token)
+                .GET().build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     // ---------------------------------------------------------------- prepare
@@ -292,11 +406,12 @@ public class QGuardWatch {
             envDirs = s.filter(p -> Files.isRegularFile(p.resolve("status.properties"))).sorted().collect(Collectors.toList());
         }
         // Summary table
-        sb.append("<table><tr><th>Environnement</th><th>Version</th><th>Export</th><th>Sanity check</th><th>Run</th></tr>");
+        sb.append("<table><tr><th>Environnement</th><th>Version</th><th>Compte de test</th><th>Export</th><th>Sanity check</th><th>Run</th></tr>");
         for (Path d : envDirs) {
             Properties st = load(d.resolve("status.properties"));
             sb.append("<tr><td>").append(esc(st.getProperty("env", d.getFileName().toString()))).append("</td><td>")
               .append(esc(st.getProperty("version.previous", "?"))).append(" → <b>").append(esc(st.getProperty("version", "?"))).append("</b></td>")
+              .append(cell(st.getProperty("account", "-")))
               .append(cell(st.getProperty("export", "-"))).append(cell(st.getProperty("sanity", "-"))).append(cell(st.getProperty("run", "-")))
               .append("</tr>");
         }
@@ -309,6 +424,14 @@ public class QGuardWatch {
             row(sb, "Version", st.getProperty("version.previous", "?") + " → " + st.getProperty("version", "?"));
             row(sb, "Test case", st.getProperty("testcase", "?"));
             row(sb, "Remarque", st.getProperty("note", ""));
+            Path acc = d.resolve("account.properties");
+            if (Files.isRegularFile(acc)) {
+                Properties a = load(acc);
+                row(sb, "Compte de test", a.getProperty("account"));
+                row(sb, "Connexion dans Q-Guard (test case " + a.getProperty("login.testcase") + ")", a.getProperty("login"));
+                row(sb, "Setup du compte (test case " + a.getProperty("setup.testcase") + ")", a.getProperty("setup"));
+                row(sb, "Connexion après le setup", a.getProperty("login.after.setup"));
+            }
             Path prep = d.resolve("prepare.properties");
             if (Files.isRegularFile(prep)) {
                 Properties p = load(prep);
@@ -384,7 +507,7 @@ public class QGuardWatch {
 
     private static String cell(String v) {
         String css = switch (v) {
-            case "OK", "nouvelle version", "forcée", "identique" -> "ok";
+            case "OK", "recréé", "nouvelle version", "forcée", "identique" -> "ok";
             case "KO", "échec", "échec (tests)", "échec (sanity)" -> "ko";
             default -> "skip";
         };
@@ -497,7 +620,7 @@ public class QGuardWatch {
     }
 
     private static void usage() {
-        System.err.println("Usage: java QGuardWatch.java version|export|prepare|diff|report ... (see the class comment)");
+        System.err.println("Usage: java QGuardWatch.java version|export|account|prepare|diff|report ... (see the class comment)");
         System.exit(64);
     }
 }

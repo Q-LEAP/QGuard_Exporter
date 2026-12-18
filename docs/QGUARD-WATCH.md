@@ -20,6 +20,7 @@ Pour chaque environnement de `QGUARD_ENVS` (par défaut `DEV,TEST`) :
 |---|---|---|
 | 1. Version | lue **sans connexion** dans le front : `index.html` → `main-*.js` → petit fichier JS qui contient `"vX.Y.Z"` (celui affiché en bas du menu latéral). Comparée à la dernière version vue | statut « version illisible », build **FAILURE** |
 | — | version identique et `FORCE` décoché : **arrêt pour cet environnement**, pas d'e-mail | — |
+| 1b. Compte de test | si `QGUARD_<ENV>_SETUP_TESTCASE` est défini : le test case de connexion est **exécuté dans Q-Guard** (`POST /api/v1/test-cases/commands/playwright`, environnement par défaut de l'application, puis `GET /api/testExecution/last/testcase/<id>` jusqu'à `PASSED` ou `FAILED`, après `PENDING` / `RUNNING`, 10 min au plus) ; s'il échoue (base BankApp vidée par un redéploiement complet), le test case de setup recrée le compte, puis la connexion est rejouée. Résultat dans la colonne « Compte de test » : OK, recréé ou KO | KO : statut « compte de test indisponible », export et script exporté non lancés, build **FAILURE** |
 | 2. Export | connexion `POST /auth/token/authenticate` (compte du trousseau) ; **résolution de la version courante** : `GET /api/v1/test-cases/<id>/details` → `testCaseUUID` → `GET /api/v1/test-cases/byUUID/<uuid>` (ligne `RESOLVED` dans `export.log`, remarque dans le rapport si l'id configuré est périmé) ; puis `GET /api/test-cases/exporter?ids=<id courant>&exportType=SELENIUM_JUNIT` (appel du bouton « Export » du front). Résultat : un zip contenant une classe Java | statut « export en échec » (message HTTP de Q-Guard), build **FAILURE** ; la version n'est pas mémorisée, la run est retentée la nuit suivante |
 | 3. Préparation | la classe est copiée dans `src/test/java` ; **modifications, listées dans le rapport** : Chrome en headless, et valeurs masquées `"********"` remplacées par le mot de passe du compte fictif (identifiant Jenkins `bankapp-poc-password`, valeur jamais affichée ; Q-Guard n'exporte jamais une valeur masquée en clair, D10). L'export brut (`export.java`) reste tel quel. Comparaison ligne à ligne avec l'export précédent du **même** environnement | statut « export inexploitable », build **FAILURE** |
 | 4. Sanity check | `SanityTest` contre l'application de l'export (`appUrl`), par `scripts/run-export.*` | statut sanity KO, script exporté non lancé, build **FAILURE** |
@@ -61,7 +62,8 @@ Le détail de ce que fait le script, pour une configuration à la main :
 | `QGUARD_ENVS` | `DEV,TEST` | environnements surveillés |
 | `QGUARD_DEV_URL` | `https://<front Q-Guard DEV>` | adresse du front Q-Guard (sans `/` final) |
 | `QGUARD_DEV_TESTCASE` | `<id>` ou UUID | test case de référence : un id de n'importe quelle version (dernier nombre de l'URL `…/test-case/<id>`) ou son UUID ; la version courante est exportée |
-| `QGUARD_TEST_URL` / `QGUARD_TEST_TESTCASE` | | idem pour TEST |
+| `QGUARD_DEV_SETUP_TESTCASE` | `<id>` ou UUID | facultatif : test case qui recrée le compte de test de l'application (lancé seulement si la connexion échoue dans Q-Guard) ; clé `qguard.DEV.setup` du fichier de valeurs |
+| `QGUARD_TEST_URL` / `QGUARD_TEST_TESTCASE` / `QGUARD_TEST_SETUP_TESTCASE` | | idem pour TEST |
 | `QGUARD_REPORT_TO` | adresse(s) e-mail | destinataires du rapport |
 | `QGUARD_LOCAL_SOURCE` | dossier local | **job d'essai uniquement** ; à supprimer pour le job définitif |
 
@@ -136,7 +138,8 @@ QGUARD_USERNAME=... QGUARD_PASSWORD=... java -Dcom.sun.security.enableAIAcaIssue
 | Export HTTP 404 `TEST_CASE_NOT_FOUND` / `HTTP 404 on /api/v1/test-cases/…` | test case supprimé (toutes ses versions) ou base Q-Guard réinitialisée | corriger `QGUARD_<ENV>_TESTCASE` |
 | Export HTTP 500 | bug d'export, par exemple commande de calcul (QG-8042) | le rapport contient le message de Q-Guard |
 | Export HTTP 404 sur `/api/test-cases/exporter` | adresse d'export déplacée (la gateway doit disparaître, QG-7005) | relever le nouvel appel dans le code du front ou l'onglet Réseau, adapter `QGuardWatch.export()` |
-| Run KO sur la première attente après la connexion | identifiant `bankapp-poc-password` absent (valeurs restées `********`), compte fictif disparu (base BankApp vidée par un redéploiement complet) ou synchronisation (QG-8043) | vérifier la ligne « patches » du rapport ; si le compte a disparu, lancer dans Q-Guard le test case « PoC Exporter - BankApp setup compte » (DEV 1007, TEST 3014), voir [POSTE-LOCAL.md](POSTE-LOCAL.md) |
+| Run KO sur la première attente après la connexion | identifiant `bankapp-poc-password` absent (valeurs restées `********`) ou synchronisation (QG-8043) | vérifier la ligne « patches » du rapport |
+| « Compte de test indisponible » | la connexion échoue dans Q-Guard même après le setup : BankApp arrêté, setup en échec, ou connexion cassée pour une autre raison (le setup échoue alors aussi, le compte existant déjà) | lire dans le rapport les résultats des exécutions (ids des Test Runs Q-Guard) et les ouvrir dans Q-Guard |
 | `EMAIL NOT SENT` / `Connection error sending email` | SMTP non configuré dans Jenkins | voir ci-dessous |
 | Version ou export : délai de connexion dépassé (`HttpConnectTimeoutException`) | le poste force les hôtes `*.internal.q-leap.eu` vers des adresses du réseau du bureau (fichier hosts) et n'est pas au bureau | voir [POSTE-LOCAL.md](POSTE-LOCAL.md) § « Réseau : fichier hosts » |
 
@@ -150,7 +153,6 @@ doit activer « SMTP AUTH » pour la boîte d'envoi, ou créer une application E
 
 ### À venir
 - Capture d'écran et HTML de la page en cas d'échec du script exporté (comme `BrowserRule` pour le POC).
-- Enchaînement automatique « connexion, puis setup du compte si elle échoue » (exécution Q-Guard par l'API, à étudier).
 - Injection du mot de passe pour les 6 autres formats (Robot : `--variable obfuscated_1:…`).
 - Les 6 autres frameworks, sur le même modèle (point 4 du « Reste à faire »).
 

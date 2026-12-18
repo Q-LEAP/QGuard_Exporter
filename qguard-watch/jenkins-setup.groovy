@@ -52,6 +52,8 @@ vars.put('QGUARD_ENVS', envs.join(','))
 envs.each { e ->
     vars.put("QGUARD_${e}_URL".toString(), need("qguard.${e}.url").replaceAll('/+$', ''))
     vars.put("QGUARD_${e}_TESTCASE".toString(), need("qguard.${e}.testcase"))
+    def setupTc = p.getProperty("qguard.${e}.setup".toString())?.trim()
+    if (setupTc) { vars.put("QGUARD_${e}_SETUP_TESTCASE".toString(), setupTc) } else { vars.remove("QGUARD_${e}_SETUP_TESTCASE".toString()) }
 }
 vars.put('QGUARD_REPORT_TO', need('report.to'))
 vars.remove('QGUARD_LOCAL_SOURCE')   // trial setting, never for the real job
