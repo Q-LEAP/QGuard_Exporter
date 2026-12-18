@@ -17,7 +17,7 @@ dans [docs/DECISIONS.md](docs/DECISIONS.md).
   `QGUARD_<ENV>_TESTCASE` accepte un id de n'importe quelle version ou l'UUID) ; le mot de passe du compte fictif
   est **injecté** à la place de `********` depuis l'identifiant Jenkins `bankapp-poc-password` (créé par
   `jenkins-setup.groovy`, clé facultative `bankapp.password`). Test cases de référence : DEV 1004, TEST 3011.
-  Essai sur le job d'essai (build n°3) : export, sanity check et run verts sur DEV et TEST.
+  Essai sur le job d'essai (build n°3) : export, sanity check et run verts sur DEV et TEST (`b2ac521`).
 
 ## 2026-12-17
 
